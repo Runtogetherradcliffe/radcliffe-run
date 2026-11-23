@@ -225,7 +225,7 @@ catalogue - static `lib/routes.ts` merged with `route_descriptions`, light
 map webp URLs), `GET /api/leader/contacts` (full active-member emergency set
 for the app's encrypted offline cache), `GET /api/leader/register?run_id=`
 (check-in roster + counters; each member carries `cohort`, 'c25k' or null, since
-18 Nov 2026 so a C25K session can show the cohort first), `POST /api/leader/checkin` (idempotent
+18 Nov 2026 so a C25K session can show the cohort first; `group_key` is the group recorded for THIS run when checked in, NULL included, else the member's last group as a pre-select hint - `lib/registerGroup.ts`, fixed 23 Nov 2026 when past registers became viewable in the app; works for any run_id, past included), `POST /api/leader/checkin` (idempotent
 attendance upsert/delete), `POST/DELETE /api/push/register`,
 `GET /api/cron/send-push` (Thursday announcement; cron-job.org, CRON_SECRET,
 claim-locked), `GET /api/attendance/summary` (member's own lifetime ladders),

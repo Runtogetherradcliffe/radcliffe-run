@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireLeader } from '@/lib/apiAuth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { runMilestonesTonight } from '@/lib/recognition'
+import { registerGroupKey } from '@/lib/registerGroup'
 
 /**
  * GET /api/leader/register?run_id=<uuid>
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
       // 'c25k' or null: lets the app's check-in narrow the roster on a C25K session.
       cohort: m.cohort ?? null,
       checked_in: tonight.has(m.id),
-      group_key: tonight.get(m.id) ?? lastGroup.get(m.id) ?? null,
+      group_key: registerGroupKey(tonight, lastGroup, m.id),
       milestoneTonight: milestones.get(m.id) ?? null,
     })),
     counts,
