@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { usualGroupFromCounts, freshWeeklyNote, type GroupCounts } from '@/lib/home'
+import { usualGroupFromCounts, freshWeeklyNote, pickCollectiveStat, type GroupCounts } from '@/lib/home'
 
 // Runner-home usual-group tile: null until 3+ live-era check-ins AND a
 // strict majority. Decision record: docs/RUNNER_HOME_BRIEF.md.
@@ -92,5 +92,47 @@ describe('freshWeeklyNote (schedule-anchored)', () => {
   it('trims the served text', () => {
     const padded = { weekly_note: '  note  ', weekly_note_updated_at: EDIT }
     expect(freshWeeklyNote(padded, ['2026-07-23'], at('2026-07-22T10:00:00Z'))).toBe('note')
+  })
+})
+
+// "38 of us ran last Thursday": the latest club night WITH a check-in.
+// collectiveStat feeds this only regular (Thursday) runs; the pure picker
+// must skip a night with no check-ins (tonight before check-in) rather than
+// report 0. Fixed 1 Dec 2026.
+describe('pickCollectiveStat', () => {
+  const runs = [
+    { id: 'r5-26', date: '2026-11-26' }, { id: 'r8-26', date: '2026-11-26' },
+    { id: 'r5-19', date: '2026-11-19' }, { id: 'r8-19', date: '2026-11-19' },
+    { id: 'r5-03', date: '2026-12-03' }, { id: 'r8-03', date: '2026-12-03' },
+  ]
+
+  it('tonight with nobody checked in yet shows the last real night, never 0', () => {
+    const att = [
+      { run_id: 'r5-26', member_id: 'a' }, { run_id: 'r5-26', member_id: 'b' },
+      { run_id: 'r5-19', member_id: 'a' },
+    ]
+    expect(pickCollectiveStat(runs, att)).toEqual({ count: 2, runDate: '2026-11-26' })
+  })
+
+  it('counts distinct members across both rows of a night', () => {
+    const att = [
+      { run_id: 'r5-26', member_id: 'a' }, { run_id: 'r8-26', member_id: 'b' },
+      { run_id: 'r8-26', member_id: 'a' },
+    ]
+    expect(pickCollectiveStat(runs, att)).toEqual({ count: 2, runDate: '2026-11-26' })
+  })
+
+  it('moves to tonight as soon as someone is checked in', () => {
+    const att = [{ run_id: 'r5-26', member_id: 'a' }, { run_id: 'r5-03', member_id: 'c' }]
+    expect(pickCollectiveStat(runs, att)).toEqual({ count: 1, runDate: '2026-12-03' })
+  })
+
+  it('ignores attendance on runs outside the list (e.g. a C25K session)', () => {
+    const att = [{ run_id: 'r5-19', member_id: 'a' }, { run_id: 'c25k-tue', member_id: 'z' }]
+    expect(pickCollectiveStat(runs, att)).toEqual({ count: 1, runDate: '2026-11-19' })
+  })
+
+  it('null when no club night has a check-in', () => {
+    expect(pickCollectiveStat(runs, [])).toBeNull()
   })
 })
