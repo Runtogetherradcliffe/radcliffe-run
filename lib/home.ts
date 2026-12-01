@@ -1,5 +1,4 @@
 import { supabaseAdmin } from '@/lib/supabase'
-import { COUNTED_RUN_TYPES } from '@/lib/recognition'
 
 /**
  * Runner-home derivations (GET /api/home). Decision record:
@@ -60,45 +59,65 @@ export interface CollectiveStat {
 }
 
 /**
- * Distinct members checked in on the most recent qualifying run date
- * (run_type IN ('regular','c25k'), not cancelled - the AGENTS.md counting
- * invariant). A cancelled week keeps showing the previous run - no zero
- * states. Null only when no qualifying run has ever happened yet.
+ * "38 of us ran last Thursday": distinct members checked in on the most
+ * recent Thursday club night that has at least one check-in.
+ *
+ * Deliberately narrower than the attendance-counting invariant
+ * (COUNTED_RUN_TYPES in lib/recognition.ts): only run_type 'regular', never 'c25k', because the
+ * app words the line "last Thursday" and from Jan 2027 the cohort's Tuesday
+ * sessions would otherwise take it over. And only a night with a check-in,
+ * so tonight's run (date = today, nobody checked in yet) and a night where
+ * nobody used check-in never show "0 of us ran" - the line keeps showing
+ * the last real night instead. Cancelled runs never count. Null until a
+ * club night has any check-in at all. Fixed 1 Dec 2026.
  */
+export function pickCollectiveStat(
+  runs: { id: string; date: string }[],
+  attendance: { run_id: string; member_id: string }[],
+): CollectiveStat | null {
+  const dateOf = new Map(runs.map((r) => [r.id, r.date]))
+  const membersByDate = new Map<string, Set<string>>()
+  for (const a of attendance) {
+    const date = dateOf.get(a.run_id)
+    if (!date) continue
+    let set = membersByDate.get(date)
+    if (!set) membersByDate.set(date, (set = new Set()))
+    set.add(a.member_id)
+  }
+  let latest: string | null = null
+  for (const date of membersByDate.keys()) if (latest === null || date > latest) latest = date
+  return latest === null ? null : { count: membersByDate.get(latest)!.size, runDate: latest }
+}
+
+/** How many recent club nights collectiveStat looks back over for one with
+ * a check-in. Generous: a few nights without check-ins (a leader without
+ * the app, Christmas) must not blank the line. */
+const COLLECTIVE_STAT_LOOKBACK_NIGHTS = 8
+
 export async function collectiveStat(): Promise<CollectiveStat | null> {
   const db = supabaseAdmin()
   const today = new Date().toISOString().split('T')[0]
 
-  const { data: recentRun, error: runError } = await db
+  // Each club night has two regular rows (5k anchor + 8k); 2x the lookback
+  // in rows covers LOOKBACK nights.
+  const { data: runs, error: runError } = await db
     .from('runs')
-    .select('date')
-    .in('run_type', COUNTED_RUN_TYPES)
+    .select('id, date')
+    .eq('run_type', 'regular')
     .eq('cancelled', false)
     .lte('date', today)
     .order('date', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+    .limit(COLLECTIVE_STAT_LOOKBACK_NIGHTS * 2)
   if (runError) throw new Error(runError.message)
-  if (!recentRun) return null
-
-  const { data: runsOnDate, error: runsError } = await db
-    .from('runs')
-    .select('id')
-    .eq('date', recentRun.date)
-    .in('run_type', COUNTED_RUN_TYPES)
-    .eq('cancelled', false)
-  if (runsError) throw new Error(runsError.message)
-  const runIds = (runsOnDate ?? []).map((r) => r.id)
-  if (runIds.length === 0) return null
+  if (!runs || runs.length === 0) return null
 
   const { data: attendanceRows, error: attError } = await db
     .from('attendance')
-    .select('member_id')
-    .in('run_id', runIds)
+    .select('run_id, member_id')
+    .in('run_id', runs.map((r) => r.id))
   if (attError) throw new Error(attError.message)
 
-  const distinctMembers = new Set((attendanceRows ?? []).map((r) => r.member_id))
-  return { count: distinctMembers.size, runDate: recentRun.date }
+  return pickCollectiveStat(runs, attendanceRows ?? [])
 }
 
 /** The weekly note's candidate-run window, and its fallback lifespan when

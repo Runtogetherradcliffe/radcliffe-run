@@ -320,11 +320,15 @@ server-derived in `lib/home.ts`, the app never re-derives.
   `attendance.group_key` over live-era check-ins (`group_key IS NOT NULL`
   IS the live-era filter - photo-era backfill mostly lacks it); null until
   3+ check-ins AND a strict majority (cold start and no-majority render the
-  same equal tiles), leader-inclusive by design. `collectiveStat` is
-  distinct members checked in on the most recent qualifying run date
-  (`run_type IN ('regular','c25k')`, not cancelled - the counting
-  invariant); a cancelled week keeps showing the previous run, never a zero
-  state. Does not duplicate `GET /api/attendance/summary` (the header
+  same equal tiles), leader-inclusive by design. `collectiveStat` ("38 of us
+  ran last Thursday" in the app) is distinct members checked in on the most
+  recent Thursday club night (`run_type = 'regular'`, not cancelled) that
+  has at least one check-in. Deliberately narrower than the counting
+  invariant since 1 Dec 2026: C25K Tuesday sessions must not take over a
+  line worded "last Thursday", and requiring a check-in stops tonight's run
+  (date = today, nobody checked in yet) showing "0 of us ran" - before the
+  fix that happened every Thursday daytime. Cancelled weeks and nights with
+  no check-ins keep showing the last real night; looks back 8 nights. Does not duplicate `GET /api/attendance/summary` (the header
   badge's source).
 - `GET /api/walks` - anon read, mirrors `GET /api/routes`'s trust level; a
   tiny projection of `lib/walks.ts` for the app's solo card. Draft heritage
