@@ -7,8 +7,9 @@ onto a 4:5 (1080x1350) and a 9:16 (1080x1920) background. The 9:16 safe area
 Social media asset only - nothing on the site uses it. Copy is checked against
 the C25K brief (Oct 2026): the course builds to 30 minutes non-stop; the 5K is
 the graduation parkrun at Heaton Park, at your own pace. Do not reword it as
-"5K in 30 minutes". When the January 2027 start date is set, change
-"Starts January 2027" in scene_end and re-render.
+"5K in 30 minutes". Dates set 1 Dec 2026 for the January 2027 cohort: "Starts Tuesday 5 January"
+in scene_end and "GRADUATION · SATURDAY 13 MARCH" in scene_graduate. Change
+both for a later cohort and re-render.
 
 Needs ffmpeg via imageio-ffmpeg (no system ffmpeg required):
   python3 -m venv /tmp/c25k-venv
@@ -334,7 +335,7 @@ def scene_graduate(st, t):
     rise_text(st, t, 0.5, SW / 2, 540, "You run with others on the same week.", 500, 40, GREY)
     p = enter(t, 1.2)
     st.layer(p, lambda d: rrect(d, (440, 660, 440 + 200 * p, 666), 3, fill=PURPLE))
-    rise_text(st, t, 1.4, SW / 2, 730, "GRADUATION", 800, 40, PURPLE)
+    rise_text(st, t, 1.4, SW / 2, 730, "GRADUATION · SATURDAY 13 MARCH", 800, 40, PURPLE)
     rise_text(st, t, 1.6, SW / 2, 790, "Your first 5K:", 800, 76, WHITE)
     rise_text(st, t, 1.7, SW / 2, 885, "a group parkrun", 800, 76, WHITE)
     rise_text(st, t, 1.8, SW / 2, 980, "at Heaton Park", 800, 76, WHITE)
@@ -350,7 +351,7 @@ def scene_end(st, t):
     st.paste(logo, p, SW / 2 - 100 * sc, 150 + 100 * (1 - sc))
     rise_text(st, t, 0.2, SW / 2, 385, "Run Together Radcliffe", 700, 40, WHITE)
     rise_text(st, t, 0.35, SW / 2, 470, "Couch to 5K", 800, 120, PURPLE)
-    rise_text(st, t, 0.6, SW / 2, 640, "Starts January 2027", 800, 64, WHITE)
+    rise_text(st, t, 0.6, SW / 2, 640, "Starts Tuesday 5 January", 800, 64, WHITE)
     rise_text(st, t, 0.8, SW / 2, 740, "Free. No kit or experience needed.", 500, 40, GREY)
     pill = enter(t, 1.1, 0.6)
     pulse = 1 + 0.025 * math.sin(max(0, t - 1.7) * 4) if t > 1.7 else 1
