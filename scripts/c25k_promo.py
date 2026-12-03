@@ -9,7 +9,9 @@ the C25K brief (Oct 2026): the course builds to 30 minutes non-stop; the 5K is
 the graduation parkrun at Heaton Park, at your own pace. Do not reword it as
 "5K in 30 minutes". Dates set 1 Dec 2026 for the January 2027 cohort: "Starts Tuesday 5 January"
 in scene_end and "GRADUATION · SATURDAY 13 MARCH" in scene_graduate. Change
-both for a later cohort and re-render.
+both for a later cohort and re-render. The course is run jointly with RunTogether
+Whitefield (Paul, 3 Dec 2026), so the header and end card name both groups and
+the graduation scene says "the main groups", not "the main Thursday runs".
 
 Needs ffmpeg via imageio-ffmpeg (no system ffmpeg required):
   python3 -m venv /tmp/c25k-venv
@@ -156,9 +158,12 @@ LOGO_BIG = load_logo(200)
 
 # ---------- persistent header ----------
 
+HEADER_TITLE = "Run Together Radcliffe & Whitefield"
+
+
 def header(st, alpha):
     def fn(d):
-        title = "Run Together Radcliffe"
+        title = HEADER_TITLE
         tag = "Couch to 5K"
         gap = 18
         w = 60 + gap + text_width(title, 700, 30) + 16 + text_width(tag, 700, 30)
@@ -168,7 +173,7 @@ def header(st, alpha):
         text(d, x0 + 60 + gap + text_width(title, 700, 30) + 16, y + 30, tag, 700, 30,
              PURPLE, anchor="lm")
     st.layer(alpha, fn)
-    title_w = 60 + 18 + text_width("Run Together Radcliffe", 700, 30) + 16 + \
+    title_w = 60 + 18 + text_width(HEADER_TITLE, 700, 30) + 16 + \
         text_width("Couch to 5K", 700, 30)
     st.paste(LOGO_SMALL, alpha, (SW - title_w) / 2, 46)
 
@@ -340,7 +345,7 @@ def scene_graduate(st, t):
     rise_text(st, t, 1.7, SW / 2, 885, "a group parkrun", 800, 76, WHITE)
     rise_text(st, t, 1.8, SW / 2, 980, "at Heaton Park", 800, 76, WHITE)
     rise_text(st, t, 2.3, SW / 2, 1100, "At your own pace, however long it takes.", 700, 38, PURPLE)
-    rise_text(st, t, 2.5, SW / 2, 1160, "Then you join the main Thursday runs.", 500, 38, GREY)
+    rise_text(st, t, 2.5, SW / 2, 1160, "Then you join the main groups.", 500, 38, GREY)
 
 
 def scene_end(st, t):
@@ -349,7 +354,7 @@ def scene_end(st, t):
     logo = LOGO_BIG if sc >= 0.999 else LOGO_BIG.resize(
         (s(200 * sc), s(200 * sc)), Image.LANCZOS)
     st.paste(logo, p, SW / 2 - 100 * sc, 150 + 100 * (1 - sc))
-    rise_text(st, t, 0.2, SW / 2, 385, "Run Together Radcliffe", 700, 40, WHITE)
+    rise_text(st, t, 0.2, SW / 2, 385, "Run Together Radcliffe & Whitefield", 700, 40, WHITE)
     rise_text(st, t, 0.35, SW / 2, 470, "Couch to 5K", 800, 120, PURPLE)
     rise_text(st, t, 0.6, SW / 2, 640, "Starts Tuesday 5 January", 800, 64, WHITE)
     rise_text(st, t, 0.8, SW / 2, 740, "Free. No kit or experience needed.", 500, 40, GREY)
