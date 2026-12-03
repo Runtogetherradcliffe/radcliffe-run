@@ -596,6 +596,35 @@ accurate when providers change - it is a GDPR commitment, not marketing copy.
 
 ---
 
+## Cryptography inventory (checked 3 Dec 2026)
+
+Recorded after NSA's 1 Dec 2026 advisory to move to post-quantum cryptography,
+which also said AI companies had found weaknesses in "some cryptographic
+systems currently in use" without naming them. When the affected algorithms
+are named, check this table first. Nothing here is hand-rolled: every
+public-key algorithm is run by a provider, so a fix on their side reaches us
+without a code change.
+
+| What | Algorithm | Controlled by | Change needs code? |
+|---|---|---|---|
+| TLS to www.radcliffe.run, Supabase, exp.host (Expo push), api.brevo.com | TLS 1.3; all four accept hybrid post-quantum key exchange X25519MLKEM768 (tested with Node 24 / OpenSSL 3.5, forcing that group only) | Vercel, Supabase, Expo, Brevo | No |
+| Supabase session tokens (site cookies, app Bearer) | ES256 (ECDSA P-256), key in the project's JWKS | Supabase | No: the site validates every token with `auth.getUser()` (`lib/apiAuth.ts`, `lib/admin.ts`, `middleware.ts`), never by checking the signature locally, so a key rotation or algorithm change in Supabase is transparent |
+| Unsubscribe links | HMAC-SHA256 keyed by `UNSUBSCRIBE_SECRET` (`lib/unsubscribe.ts`) | Us | One line plus a secret rotation; symmetric, so not exposed to the quantum threat |
+| Cron routes | Bearer `CRON_SECRET` shared secret | Us | No: rotate in Vercel and update every caller (see Cron) |
+| Data at rest | AES-256 | Supabase | No |
+| Email DKIM | RSA | Brevo (content), Resend (login codes) | No: DNS records from the provider |
+| App binaries | Apple and Google signing | Apple, Google | No |
+| Over-the-air app updates (rtr-app) | No Expo code signing configured; relies on TLS to Expo's update server | Expo | n/a |
+
+Signatures (session tokens, certificates, DKIM, app signing) are classic
+public-key and not yet post-quantum; a quantum computer could only forge them
+once it exists, so recorded traffic gives an attacker nothing. The data whose
+later exposure would matter is emergency contacts and medical notes: keep the
+GDPR cleanup (deactivated members deleted after a year) as the main defence.
+Watch Supabase and Expo security notices once the weakness is named.
+
+---
+
 ## Deployment workflow
 
 1. Branch from fresh `origin/main`. Never reuse a stale branch: a branch cut from old
