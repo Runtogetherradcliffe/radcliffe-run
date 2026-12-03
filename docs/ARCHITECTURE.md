@@ -638,6 +638,21 @@ Watch Supabase and Expo security notices once the weakness is named.
 5. Explicit approval on the preview, then merge `staging` -> `main`. Vercel deploys
    production from `main`.
 
+### Docs-only pushes skip the Vercel build (Dec 2026)
+
+`vercel.json` sets `ignoreCommand: bash scripts/vercel-ignore-build.sh`. Vercel runs it
+before each build (exit 0 = skip, exit 1 = build). It diffs `VERCEL_GIT_PREVIOUS_SHA`
+(the branch's last successful deploy) against `HEAD` and skips only when every changed
+file is under `docs/`, is a `*.md` file, or is `scripts/c25k_promo.py` (the social video
+script, which only runs on a Mac). Any other file, no previous SHA, or a SHA missing from
+the shallow clone means it builds. It deliberately does not compare with `HEAD^`: a push
+of several commits ending in a docs-only one would then skip the site changes before
+it. Docs and promo-script commits still go via `staging` -> `main` like everything else
+(branch hygiene, and GitHub CI still runs typecheck/lint/tests on them); there is just
+no preview to approve, so they can be merged once CI is green. Extend the skip list
+only with files the site never reads, and never with `app/`, `lib/`, `components/`,
+`public/`, package files, `next.config.*`, `vercel.json` or the script itself.
+
 ### Git hygiene
 
 Historically some changes were pushed to GitHub via the API without local commits,
