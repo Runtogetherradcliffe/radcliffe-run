@@ -278,6 +278,14 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
   Actions CI enforces all three on every push to staging and main. Note: Next 16 no
   longer runs ESLint during `next build`, so a green Vercel build does NOT mean
   lint-clean - CI is the lint gate.
+- **Docs-only pushes do not build on Vercel (3 Dec 2026).** `vercel.json`'s
+  `ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which skips the build when
+  everything changed since the branch's last successful deploy is under `docs/`, a
+  `*.md` file, or `scripts/c25k_promo.py`. It diffs against `VERCEL_GIT_PREVIOUS_SHA`,
+  never `HEAD^` (a multi-commit push ending in a docs commit would skip real changes),
+  and builds on any doubt. A wrong entry on that list means a site change silently
+  never deploys, so only ever add files the site does not read. Such commits still go
+  via `staging` -> `main`; with no preview to check they merge once CI is green.
 - **Vercel Hobby plan: max one cron schedule per day.** A more frequent schedule fails
   the entire deployment. Current crons: send-emails 8am, gdpr-cleanup 3am. Hobby crons are
   best-effort and CAN silently skip a run (a weekly send was missed this way). A cron-job.org
