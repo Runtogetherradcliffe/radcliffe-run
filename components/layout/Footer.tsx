@@ -1,10 +1,11 @@
 import Link from 'next/link'
+import { ANDROID_APP_URL, IOS_APP_URL } from '@/lib/appStores'
 
 export default function Footer() {
   return (
     <footer style={{ borderTop: '1px solid var(--border)', padding: '48px 32px 32px' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 48, marginBottom: 40 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '32px 48px', marginBottom: 40 }}>
           {/* Brand */}
           <div>
             <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 12 }}>
@@ -42,6 +43,22 @@ export default function Footer() {
                 <Link key={label} href={href} style={{ fontSize: 'var(--text-base)', color: 'var(--faint)', textDecoration: 'none', transition: 'color 0.2s' }}>
                   {label}
                 </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* App store links: a permanent home for them, since the install
+              prompt shows only to phones and can be dismissed for good. */}
+          <div>
+            <p style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--faint)', marginBottom: 16 }}>Get the app</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[
+                { href: IOS_APP_URL,     label: 'App Store' },
+                { href: ANDROID_APP_URL, label: 'Google Play' },
+              ].map(({ href, label }) => (
+                <a key={href} href={href} target="_blank" rel="noopener noreferrer" style={{ fontSize: 'var(--text-base)', color: 'var(--faint)', textDecoration: 'none', transition: 'color 0.2s' }}>
+                  {label}
+                </a>
               ))}
             </div>
           </div>
