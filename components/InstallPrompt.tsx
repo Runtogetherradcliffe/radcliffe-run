@@ -1,40 +1,46 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { IOS_APP_URL } from '@/lib/iosApp'
+import { ANDROID_APP_URL, IOS_APP_URL } from '@/lib/appStores'
 
 const STORAGE_KEY    = 'rtr-install-dismissed'
-// Separate key for the iPhone app prompt (Nov 2026): people who dismissed the
-// old "Add to Home Screen" prompt should still hear about the native app once.
-const APP_STORAGE_KEY = 'rtr-ios-app-dismissed'
+// Separate keys for the native app prompts (iPhone Nov 2026, Android Dec 2026):
+// people who dismissed the old "Add to Home Screen" prompt should still hear
+// about the native app once.
+const APP_STORAGE_KEYS = {
+  iphone:  'rtr-ios-app-dismissed',
+  android: 'rtr-android-app-dismissed',
+} as const
 const VISIT_KEY      = 'rtr-visit-count'
 const VISITS_NEEDED  = 2   // show after this many page loads
 
-// 'iphone' = the native app on the App Store; 'ios' = Add to Home Screen, kept
-// for iPad, where the app is not offered (it is iPhone-only).
-type Platform = 'android' | 'ios' | 'iphone' | null
+// 'iphone' / 'android' = the native app from the App Store / Google Play.
+// 'ios' = Add to Home Screen, kept for iPad, where the app is not offered (it
+// is iPhone-only).
+type AppPlatform = keyof typeof APP_STORAGE_KEYS
+type Platform = AppPlatform | 'ios' | null
 
-/** Chrome's install prompt event - not yet in the standard TS DOM lib. */
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+const APP_PROMPT: Record<AppPlatform, { title: string; store: string; url: string }> = {
+  iphone:  { title: 'Get the iPhone app',  store: 'the App Store', url: IOS_APP_URL },
+  android: { title: 'Get the Android app', store: 'Google Play',   url: ANDROID_APP_URL },
 }
 
 export default function InstallPrompt() {
   const [platform, setPlatform]       = useState<Platform>(null)
-  const [deferredPrompt, setPrompt]   = useState<BeforeInstallPromptEvent | null>(null)
   const [visible, setVisible]         = useState(false)
-  const [installing, setInstalling]   = useState(false)
 
   useEffect(() => {
     const ua = navigator.userAgent
     const isIPhone = /iPhone|iPod/.test(ua)
+    const isAndroid = /Android/.test(ua)
+    const appPlatform: AppPlatform | null = isIPhone ? 'iphone' : isAndroid ? 'android' : null
     const standalone = window.matchMedia('(display-mode: standalone)').matches
 
-    // iPhone: offer the native app - in any browser, and also inside the saved
-    // home-screen site, whose users are the most regular visitors.
-    if (isIPhone) {
-      if (localStorage.getItem(APP_STORAGE_KEY)) return
+    // iPhone and Android: offer the native app - in any browser, and also
+    // inside the saved home-screen site, whose users are the most regular
+    // visitors.
+    if (appPlatform) {
+      if (localStorage.getItem(APP_STORAGE_KEYS[appPlatform])) return
     } else {
       // Already installed (running in standalone mode)
       if (standalone) return
@@ -54,11 +60,10 @@ export default function InstallPrompt() {
 
     // Detect platform
     const isIOS = /iPhone|iPad|iPod/.test(ua) && !(window as Window & { MSStream?: unknown }).MSStream
-    const isAndroidChrome = /Android/.test(ua) && /Chrome/.test(ua) && !/Edge|OPR/.test(ua)
 
     /* eslint-disable react-hooks/set-state-in-effect -- one-time platform detection on mount; browser APIs are unavailable during SSR render */
-    if (isIPhone) {
-      setPlatform('iphone')
+    if (appPlatform) {
+      setPlatform(appPlatform)
       setVisible(true)
       return
     }
@@ -70,40 +75,13 @@ export default function InstallPrompt() {
         setPlatform('ios')
         setVisible(true)
       }
-      return
     }
-
-    if (isAndroidChrome) {
-      // Android Chrome - wait for beforeinstallprompt
-      setPlatform('android')
-      /* eslint-enable react-hooks/set-state-in-effect */
-      // It may already have fired; listen for it
-      const handler = (e: Event) => {
-        e.preventDefault()
-        setPrompt(e as BeforeInstallPromptEvent)
-        setVisible(true)
-      }
-      window.addEventListener('beforeinstallprompt', handler)
-      return () => window.removeEventListener('beforeinstallprompt', handler)
-    }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [])
 
   function dismiss() {
-    localStorage.setItem(platform === 'iphone' ? APP_STORAGE_KEY : STORAGE_KEY, '1')
+    localStorage.setItem(platform === 'iphone' || platform === 'android' ? APP_STORAGE_KEYS[platform] : STORAGE_KEY, '1')
     setVisible(false)
-  }
-
-  async function install() {
-    if (!deferredPrompt) return
-    setInstalling(true)
-    deferredPrompt.prompt()
-    const { outcome } = await deferredPrompt.userChoice
-    if (outcome === 'accepted') {
-      localStorage.setItem(STORAGE_KEY, '1')
-    }
-    setPrompt(null)
-    setVisible(false)
-    setInstalling(false)
   }
 
   if (!visible) return null
@@ -117,16 +95,18 @@ export default function InstallPrompt() {
       boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
       fontFamily: 'Inter, sans-serif',
     }}>
-      {platform === 'iphone' ? (
-        /* ── iPhone: the native app on the App Store ── */
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      {platform === 'iphone' || platform === 'android' ? (
+        /* ── iPhone / Android: the native app on the App Store / Google Play ──
+           The buttons wrap onto their own row on a phone-width screen; side by
+           side they squeezed the text into a narrow column (Dec 2026). */
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 14, rowGap: 12 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon-192.png" alt="" style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0 }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--white)', marginBottom: 2 }}>Get the iPhone app</p>
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--muted)', lineHeight: 1.4 }}>This week&apos;s runs, route maps and run tracking. Free on the App Store.</p>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--white)', marginBottom: 2 }}>{APP_PROMPT[platform].title}</p>
+            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--muted)', lineHeight: 1.4 }}>This week&apos;s runs, route maps and run tracking. Free on {APP_PROMPT[platform].store}.</p>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
             <button
               onClick={dismiss}
               style={{
@@ -138,8 +118,8 @@ export default function InstallPrompt() {
               Not now
             </button>
             <a
-              href={IOS_APP_URL}
-              onClick={() => { localStorage.setItem(APP_STORAGE_KEY, '1'); setVisible(false) }}
+              href={APP_PROMPT[platform].url}
+              onClick={() => { localStorage.setItem(APP_STORAGE_KEYS[platform], '1'); setVisible(false) }}
               style={{
                 padding: '7px 14px', borderRadius: 7, border: 'none',
                 background: 'var(--orange)', color: 'var(--bg)', fontSize: 'var(--text-xs)',
@@ -150,7 +130,7 @@ export default function InstallPrompt() {
             </a>
           </div>
         </div>
-      ) : platform === 'ios' ? (
+      ) : (
         /* ── iOS: explain the Share → Add to Home Screen flow ── */
         <div>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
@@ -183,40 +163,6 @@ export default function InstallPrompt() {
             <Step n={3}>
               Tap <span style={{ color: 'var(--white)', fontWeight: 600 }}>Add</span> to confirm
             </Step>
-          </div>
-        </div>
-      ) : (
-        /* ── Android: native install button ── */
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-192.png" alt="" style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0 }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--white)', marginBottom: 2 }}>Add to Home Screen</p>
-            <p style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>Install radcliffe.run for quick access.</p>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-            <button
-              onClick={dismiss}
-              style={{
-                padding: '7px 12px', borderRadius: 7, border: '1px solid var(--border)',
-                background: 'transparent', color: 'var(--faint)', fontSize: 12,
-                fontFamily: 'inherit', cursor: 'pointer', fontWeight: 500,
-              }}
-            >
-              Not now
-            </button>
-            <button
-              onClick={install}
-              disabled={installing}
-              style={{
-                padding: '7px 14px', borderRadius: 7, border: 'none',
-                background: '#f5a623', color: '#0a0a0a', fontSize: 12,
-                fontFamily: 'inherit', cursor: installing ? 'default' : 'pointer',
-                fontWeight: 700, opacity: installing ? 0.7 : 1, whiteSpace: 'nowrap',
-              }}
-            >
-              {installing ? '…' : 'Install'}
-            </button>
           </div>
         </div>
       )}
