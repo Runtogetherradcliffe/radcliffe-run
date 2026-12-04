@@ -13,3 +13,16 @@ export const IOS_APP_URL = `https://apps.apple.com/gb/app/radcliffe-run/id${IOS_
 
 export const ANDROID_APP_ID = 'com.paulcox.radclifferun'
 export const ANDROID_APP_URL = `https://play.google.com/store/apps/details?id=${ANDROID_APP_ID}`
+
+export type AppPlatform = 'iphone' | 'android'
+
+/** The phone platforms that have a native app. On these the app replaces the
+ * site's web prompts: InstallPrompt offers the store listing, and
+ * NotificationOptIn ("Run reminders" web push) stays hidden, since the app
+ * delivers notifications itself and the two prompts share one screen spot.
+ * iPad is deliberately null (the app is iPhone-only). */
+export function appPlatformFromUserAgent(ua: string): AppPlatform | null {
+  if (/iPhone|iPod/.test(ua)) return 'iphone'
+  if (/Android/.test(ua)) return 'android'
+  return null
+}

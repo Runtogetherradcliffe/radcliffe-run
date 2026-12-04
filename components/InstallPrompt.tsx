@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ANDROID_APP_URL, IOS_APP_URL } from '@/lib/appStores'
+import { ANDROID_APP_URL, IOS_APP_URL, appPlatformFromUserAgent, type AppPlatform } from '@/lib/appStores'
 
 const STORAGE_KEY    = 'rtr-install-dismissed'
 // Separate keys for the native app prompts (iPhone Nov 2026, Android Dec 2026):
@@ -17,7 +17,6 @@ const VISITS_NEEDED  = 2   // show after this many page loads
 // 'iphone' / 'android' = the native app from the App Store / Google Play.
 // 'ios' = Add to Home Screen, kept for iPad, where the app is not offered (it
 // is iPhone-only).
-type AppPlatform = keyof typeof APP_STORAGE_KEYS
 type Platform = AppPlatform | 'ios' | null
 
 const APP_PROMPT: Record<AppPlatform, { title: string; store: string; url: string }> = {
@@ -31,9 +30,7 @@ export default function InstallPrompt() {
 
   useEffect(() => {
     const ua = navigator.userAgent
-    const isIPhone = /iPhone|iPod/.test(ua)
-    const isAndroid = /Android/.test(ua)
-    const appPlatform: AppPlatform | null = isIPhone ? 'iphone' : isAndroid ? 'android' : null
+    const appPlatform = appPlatformFromUserAgent(ua)
     const standalone = window.matchMedia('(display-mode: standalone)').matches
 
     // iPhone and Android: offer the native app - in any browser, and also
