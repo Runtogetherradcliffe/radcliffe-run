@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { appPlatformFromUserAgent } from '@/lib/appStores'
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!
 
@@ -20,6 +21,9 @@ export default function NotificationOptIn() {
 
   useEffect(() => {
     if (typeof Notification === 'undefined') return
+    // iPhone and Android get the native app (InstallPrompt), which does
+    // notifications itself; this web-push prompt would sit on top of it.
+    if (appPlatformFromUserAgent(navigator.userAgent)) return
     /* eslint-disable react-hooks/set-state-in-effect -- one-time read of browser notification state on mount; unavailable during SSR render */
     setPermission(Notification.permission)
 

@@ -676,5 +676,10 @@ merged via `staging`. If local state ever looks confusing, trust GitHub:
 - Em dashes are banned in source files; they also break Edit-tool string matching in
   files that already contain them.
 - The roundup page still reads static `lib/roundup.ts` (wiring to DB is backlog).
-- PWA push notifications are unbuilt (needs a Supabase Edge Function; Vercel Hobby's
-  10s function limit is too short).
+- Web push is small and secondary to the native app. `components/NotificationOptIn.tsx`
+  ("Run reminders") subscribes a browser into `push_subscriptions`, and the admin notify
+  page (`/api/admin/notify`) sends to those alongside Expo push. Since Dec 2026 phones
+  that can get the native app (iPhone, Android - `appPlatformFromUserAgent` in
+  `lib/appStores.ts`) never see that box: `InstallPrompt` offers the store listing
+  instead, and the two share one fixed screen spot (the reminders box used to cover the
+  app prompt). Desktop and iPad still get it. Scheduled web-push sends remain unbuilt.
