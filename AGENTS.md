@@ -177,6 +177,15 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
   sessions instead, each linking to `/c25k/programme`. Any NEW query that lists runs
   generally must exclude `c25k` too. The native app does the same in its own code (a
   C25K tab for cohort members).
+- **A lost C25K week keeps the calendar keys** (Dec 2026, `site_settings.c25k_lost_week`).
+  Paul's rule: an early week called off (ice) drops week 5, the bridge week, and the rest
+  runs as the 9-week plan renumbered 1-9, graduation unchanged. Only weeks 1-5 can be lost.
+  The row keys stay CALENDAR weeks; only titles and descriptions move. The generator
+  touches `cancelled` only for the lost week: it cancels that week's two rows, and
+  un-cancels a row only if it still carries `C25K_LOST_TITLE` (so clearing the lost week
+  never revives a session an admin cancelled by hand). The session list, the programme
+  page and the app must all lay weeks out with `scheduleProgramme` (the app has its own
+  copy), never by counting weeks from the start date alone.
 
 ## Email
 

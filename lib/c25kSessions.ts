@@ -15,10 +15,15 @@
  *
  * Each row carries a stable key in `google_event_id` ("c25k-<year>:w03:tue"),
  * so creating the sessions again UPDATES them in place: moving the start date
- * within the same year moves every session instead of duplicating it.
+ * within the same year moves every session instead of duplicating it. The key's
+ * week is the CALENDAR week, so it never changes when a week is lost.
+ *
+ * A lost week (`site_settings.c25k_lost_week`, Dec 2026): that calendar week's
+ * two rows become "no session" rows the generator cancels, and the later rows
+ * carry the 9-week plan (`scheduleProgramme`), renumbered in their titles.
  */
 
-import { PROGRAMME, slotSession, type WeekData } from '@/lib/c25kProgramme'
+import { PROGRAMME, scheduleProgramme, slotSession, type WeekData } from '@/lib/c25kProgramme'
 
 export const C25K_WEEKS = 10
 
@@ -39,7 +44,16 @@ export interface C25kSessionRow {
   start_time: string | null
   /** That session's run, from the programme (weeks 6 and 7 may be the admin's own words). */
   description: string
+  /** True for the two rows of a lost week: the generator stores them cancelled. */
+  lost: boolean
 }
+
+/** Title of a lost week's rows. The generator also uses it to recognise a row
+ * IT cancelled, so clearing the lost week can un-cancel exactly those rows and
+ * never one an admin cancelled by hand. */
+export const C25K_LOST_TITLE = 'C25K - no session this week'
+const C25K_LOST_DESCRIPTION = 'Cancelled. The programme carries on next week as the 9-week plan, finishing on the same graduation day.'
+
 
 /** Every group session starts with a 5-minute warm-up walk and ends with a
  * 5-minute cool-down walk (the programme page says so too). Appended to each
@@ -61,16 +75,16 @@ export function isTuesday(iso: string): boolean {
 }
 
 /** The cohort's 21 sessions: Tuesday and Thursday for weeks 1-10, then graduation.
- * `programme` is the effective programme (lib/c25kProgramme.ts `effectiveProgramme`). */
-export function buildC25kSessions(startDate: string, programme: WeekData[] = PROGRAMME): C25kSessionRow[] {
+ * `programme` is the effective programme (lib/c25kProgramme.ts `effectiveProgramme`);
+ * `lostWeek` is `site_settings.c25k_lost_week` (null = the normal 10 weeks). */
+export function buildC25kSessions(startDate: string, programme: WeekData[] = PROGRAMME, lostWeek: number | null = null): C25kSessionRow[] {
   if (!isTuesday(startDate)) {
     throw new Error(`C25K start date must be a Tuesday (YYYY-MM-DD), got "${startDate}"`)
   }
   const cohort = `c25k-${startDate.slice(0, 4)}`
+  const schedule = scheduleProgramme(programme, lostWeek)
   const rows: C25kSessionRow[] = []
-  const run = (week: number, slot: 'tue' | 'thu'): string => {
-    const w = programme.find(p => p.n === week)
-    if (!w) return ''
+  const run = (w: WeekData, slot: 'tue' | 'thu'): string => {
     const sess = slotSession(w, slot)
     const core = sess.totalRun ? `${sess.intervals} (${sess.totalRun})` : sess.intervals
     return `${core}${C25K_WARMUP_SUFFIX}`
@@ -78,16 +92,19 @@ export function buildC25kSessions(startDate: string, programme: WeekData[] = PRO
   for (let week = 1; week <= C25K_WEEKS; week++) {
     const w = String(week).padStart(2, '0')
     const tuesday = addDays(startDate, (week - 1) * 7)
-    rows.push({
-      key: `${cohort}:w${w}:tue`, slot: 'tue', week, date: tuesday,
-      title: `C25K week ${week} - Tuesday`, meeting_point: C25K_TUESDAY_MEETING, start_time: null,
-      description: run(week, 'tue'),
-    })
-    rows.push({
-      key: `${cohort}:w${w}:thu`, slot: 'thu', week, date: addDays(tuesday, 2),
-      title: `C25K week ${week} - Thursday`, meeting_point: C25K_THURSDAY_MEETING, start_time: null,
-      description: run(week, 'thu'),
-    })
+    const planned = schedule.find(p => p.calWeek === week)
+    for (const slot of ['tue', 'thu'] as const) {
+      const day = slot === 'tue' ? 'Tuesday' : 'Thursday'
+      rows.push({
+        key: `${cohort}:w${w}:${slot}`, slot, week,
+        date: slot === 'tue' ? tuesday : addDays(tuesday, 2),
+        title: planned ? `C25K week ${planned.shown} - ${day}` : C25K_LOST_TITLE,
+        meeting_point: slot === 'tue' ? C25K_TUESDAY_MEETING : C25K_THURSDAY_MEETING,
+        start_time: null,
+        description: planned ? run(planned, slot) : C25K_LOST_DESCRIPTION,
+        lost: !planned,
+      })
+    }
   }
   rows.push({
     key: `${cohort}:w${String(C25K_WEEKS).padStart(2, '0')}:grad`, slot: 'grad', week: C25K_WEEKS,
@@ -95,6 +112,18 @@ export function buildC25kSessions(startDate: string, programme: WeekData[] = PRO
     title: 'C25K graduation - Heaton Park parkrun', meeting_point: C25K_GRADUATION_MEETING,
     start_time: C25K_GRADUATION_START,
     description: 'Graduation: run your first 5K together at Heaton Park parkrun.',
+    lost: false,
   })
   return rows
+}
+
+/** What a (re)build does to an EXISTING row's `cancelled`:
+ * true for a lost week's row; false for a row the generator itself cancelled
+ * earlier (it still has the lost title) that is no longer lost; undefined
+ * (leave it) for everything else, so a session an admin cancelled by hand
+ * stays cancelled. */
+export function cancelledUpdate(row: Pick<C25kSessionRow, 'lost'>, currentTitle: string | null | undefined): boolean | undefined {
+  if (row.lost) return true
+  if (currentTitle === C25K_LOST_TITLE) return false
+  return undefined
 }

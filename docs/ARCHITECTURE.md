@@ -81,7 +81,14 @@ Full DDL in `supabase-schema-production.sql`. Tables:
   Thursday / solo runs in the admin's own words (week 5 is RTR's bridge week and opens
   out into per-day runs only when they differ), edited in Settings; NULL = the NHS plan in the
   chosen order; applied by `lib/c25kProgramme.ts` `effectiveProgramme`, which the
-  programme page, the session generator and the C25K email all use)).
+  programme page, the session generator and the C25K email all use), and
+  `c25k_lost_week` (smallint 1-5 or NULL, Dec 2026, `supabase-migration-c25k-lost-week.sql`:
+  an early week called off, usually for ice. That calendar week's two sessions are
+  cancelled, week 5 (the bridge week) is dropped and the other nine weeks run as the NHS
+  9-week plan, renumbered 1-9, graduating on the original Saturday. Set by the admin
+  Settings "Lost week" control through `POST /api/admin/c25k/sessions` `{ lost_week }`;
+  laid out by `lib/c25kProgramme.ts` `scheduleProgramme`, which the session generator and
+  the programme page use and the native app copies).
 - **scheduled_emails** - newsletter drafts/schedule. `status`
   ('draft'|'scheduled'|'sent'|'cancelled'), content fields, `recipient_filter`
   ('all' | 'selected' | a cohort), `recipient_member_ids uuid[]`.
