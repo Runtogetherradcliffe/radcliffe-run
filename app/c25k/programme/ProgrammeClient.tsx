@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { effectiveProgramme, type SessionOrder, type WeekData, type WeekOverrides } from '@/lib/c25kProgramme'
+import { effectiveProgramme, scheduleProgramme, type ScheduledWeek, type SessionOrder, type WeekOverrides } from '@/lib/c25kProgramme'
 
 /* ── Programme data ─────────────────────────────────────────────────────── */
 
@@ -36,7 +36,7 @@ function weekDates(startDate: string, weekN: number): [Date, Date, Date] {
 }
 
 /* ── Week row ── */
-function WeekRow({ week, startDate }: { week: WeekData; startDate: string | null }) {
+function WeekRow({ week, startDate }: { week: ScheduledWeek; startDate: string | null }) {
   const varies = week.sessions.length > 1
 
   return (
@@ -47,7 +47,7 @@ function WeekRow({ week, startDate }: { week: WeekData; startDate: string | null
           fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
           color: '#0a0a0a', background: '#f5a623', padding: '3px 10px', borderRadius: 99,
         }}>
-          W{String(week.n).padStart(2, '0')}
+          W{String(week.shown).padStart(2, '0')}
         </span>
         <span style={{ fontSize: 'var(--text-md)', fontWeight: 700, letterSpacing: '-0.01em' }}>{week.title}</span>
         {varies && (
@@ -64,7 +64,7 @@ function WeekRow({ week, startDate }: { week: WeekData; startDate: string | null
       {week.sessions.map((s, i) => {
         let dateDisplay: string | null = null
         if (startDate) {
-          const [tue, thu, sat] = weekDates(startDate, week.n)
+          const [tue, thu, sat] = weekDates(startDate, week.calWeek)
           if (s.isSpecial) {
             dateDisplay = fmt(sat)
           } else if (s.label === 'All sessions') {
@@ -106,11 +106,24 @@ function WeekRow({ week, startDate }: { week: WeekData; startDate: string | null
       {/* Warm-up note */}
       <div style={{ padding: '8px 20px 12px', borderTop: '1px solid #161616' }}>
         <p style={{ fontSize: 'var(--text-xs)', fontWeight: 300, color: 'var(--muted)', margin: 0 }}>
-          {week.n === 10
+          {week.sessions.some(x => x.isSpecial)
             ? 'Group sessions: + 5 min warm-up walk · 5 min cool-down walk'
             : '+ 5 min warm-up walk · 5 min cool-down walk'}
         </p>
       </div>
+    </div>
+  )
+}
+
+/* ── The cancelled week (a lost week, Dec 2026) ── */
+function LostWeekRow({ startDate, calWeek }: { startDate: string | null; calWeek: number }) {
+  const when = startDate ? (() => { const [tue, thu] = weekDates(startDate, calWeek); return `${fmt(tue)} & ${fmt(thu)}` })() : null
+  return (
+    <div style={{ background: 'var(--card)', border: '1px dashed var(--border-2)', borderRadius: 14, padding: '14px 20px' }}>
+      <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--muted)' }}>No sessions{when ? ` · ${when}` : ''}</span>
+      <p style={{ fontSize: 'var(--text-xs)', fontWeight: 300, color: 'var(--muted)', margin: '4px 0 0', lineHeight: 1.5 }}>
+        Called off. The programme carries on the week after as the 9-week plan.
+      </p>
     </div>
   )
 }
@@ -124,14 +137,21 @@ type Props = {
   sessionOrder: SessionOrder
   weekOverrides: WeekOverrides | null
   startDate: string | null
+  lostWeek: number | null
 }
 
-export default function ProgrammeClient({ firstName, session, isLeader, sessionOrder, weekOverrides, startDate }: Props) {
+export default function ProgrammeClient({ firstName, session, isLeader, sessionOrder, weekOverrides, startDate, lostWeek }: Props) {
   const sessionLabel = session === 'tuesday'  ? 'Tuesdays'
     : session === 'thursday' ? 'Thursdays'
     : 'Tuesdays and Thursdays'
 
-  const programme = effectiveProgramme(sessionOrder, weekOverrides)
+  const programme = scheduleProgramme(effectiveProgramme(sessionOrder, weekOverrides), lostWeek)
+  const weekCount = programme.length
+  // A lost week moves the varied weeks (6 and 7) to 5 and 6 in the 9-week plan.
+  const variedWeeks = programme.filter(w => w.n === 6 || w.n === 7).map(w => w.shown).join(' and ')
+  const lostCal = programme.length < 10
+    ? Array.from({ length: 10 }, (_, i) => i + 1).find(c => !programme.some(w => w.calWeek === c)) ?? null
+    : null
 
   return (
     <div>
@@ -155,7 +175,7 @@ export default function ProgrammeClient({ firstName, session, isLeader, sessionO
               Full programme - {firstName}
             </h1>
             <p style={{ fontSize: 'var(--text-md)', fontWeight: 300, color: 'var(--dim)', lineHeight: 1.7, margin: 0 }}>
-              Leader view of all 10 weeks. Weeks 6 and 7 show the runs set in admin Settings.
+              Leader view of all {weekCount} weeks. Weeks {variedWeeks} show the runs set in admin Settings.
               {startDate && ' Dates are shown based on the configured start date.'}
             </p>
           </>
@@ -163,14 +183,14 @@ export default function ProgrammeClient({ firstName, session, isLeader, sessionO
           <>
             <p style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: '#f5a623', margin: '0 0 16px' }}>Welcome back, {firstName} 👋</p>
             <h1 style={{ fontSize: 'clamp(32px, 6vw, 52px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, margin: '0 0 16px' }}>
-              Your 10-week programme
+              Your {weekCount}-week programme
             </h1>
             <p style={{ fontSize: 'var(--text-md)', fontWeight: 300, color: 'var(--dim)', lineHeight: 1.7, margin: '0 0 8px' }}>
               You&rsquo;re signed up for <strong style={{ color: 'var(--dim)' }}>{sessionLabel}</strong>.
               Every session begins with a 5-minute warm-up walk and ends with a 5-minute cool-down.
             </p>
             <p style={{ fontSize: 'var(--text-base)', fontWeight: 300, color: 'var(--muted)', lineHeight: 1.7, margin: 0 }}>
-              Weeks 6 and 7 have a different workout each session - check which one applies to your day that week.
+              Weeks {variedWeeks} have a different workout each session - check which one applies to your day that week.
             </p>
           </>
         )}
@@ -193,7 +213,12 @@ export default function ProgrammeClient({ firstName, session, isLeader, sessionO
 
       {/* Programme rows */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {programme.map(w => <WeekRow key={w.n} week={w} startDate={startDate} />)}
+        {programme.map(w => (
+          <div key={w.n} style={{ display: 'contents' }}>
+            {lostCal !== null && w.calWeek === lostCal + 1 && <LostWeekRow startDate={startDate} calWeek={lostCal} />}
+            <WeekRow week={w} startDate={startDate} />
+          </div>
+        ))}
       </div>
 
       <div style={{ marginTop: 32, padding: '16px 20px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12 }}>

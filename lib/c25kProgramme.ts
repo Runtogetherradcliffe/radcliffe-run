@@ -173,3 +173,41 @@ export function slotSession(week: WeekData, slot: SlotKey): Session {
   if (week.sessions.length === 1) return week.sessions[0]
   return week.sessions[SLOT_KEYS.indexOf(slot)] ?? week.sessions[0]
 }
+
+/* ── A lost week (Dec 2026) ─────────────────────────────────────────────── */
+
+/** RTR's bridge week: a repeat of week 4, so it is the week that drops out
+ * when an earlier week is lost. */
+export const BRIDGE_WEEK = 5
+/** The calendar weeks that can be marked lost. Cancellations are ice in early
+ * January (Paul, 11 Dec 2026), and after week 5 the bridge week has already
+ * been run, so there is nothing left to drop. */
+export const LOSABLE_WEEKS = [1, 2, 3, 4, 5]
+
+/** A week of the programme placed in the cohort's calendar. `n` stays the
+ * programme week (it keys session order, overrides and content); `calWeek`
+ * is the calendar week it runs in (1 = the start date's week, for dates);
+ * `shown` is the number runners see. */
+export type ScheduledWeek = WeekData & { calWeek: number; shown: number }
+
+/** A valid lost week (1-5) or null. */
+export function sanitizeLostWeek(input: unknown): number | null {
+  const n = typeof input === 'string' && input.trim() ? Number(input) : input
+  return typeof n === 'number' && LOSABLE_WEEKS.includes(n) ? n : null
+}
+
+/** The programme laid out over the cohort's 10 calendar weeks.
+ *
+ * No lost week: weeks 1-10 in calendar weeks 1-10, shown as 1-10.
+ * Week L lost (Paul, 11 Dec 2026): calendar week L has no session; the bridge
+ * week (5) is dropped and the other nine weeks fill the nine remaining
+ * calendar weeks in order, so graduation stays on the original Saturday. The
+ * programme is RENUMBERED as the NHS 9-week plan: shown 1-9, so runners never
+ * see a jump from week 4 to week 6. */
+export function scheduleProgramme(programme: WeekData[], lostWeek: number | null | undefined): ScheduledWeek[] {
+  const lost = sanitizeLostWeek(lostWeek)
+  if (lost === null) return programme.map(w => ({ ...w, calWeek: w.n, shown: w.n }))
+  const weeks = programme.filter(w => w.n !== BRIDGE_WEEK)
+  const calendar = Array.from({ length: programme.length }, (_, i) => i + 1).filter(c => c !== lost)
+  return weeks.map((w, i) => ({ ...w, calWeek: calendar[i], shown: i + 1 }))
+}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { EDITABLE_WEEKS, SLOT_KEYS, effectiveProgramme, type SessionOrder, type SlotKey, type SlotText, type WeekOverrides } from '@/lib/c25kProgramme'
+import { EDITABLE_WEEKS, LOSABLE_WEEKS, SLOT_KEYS, effectiveProgramme, type SessionOrder, type SlotKey, type SlotText, type WeekOverrides } from '@/lib/c25kProgramme'
 
 
 type Settings = {
@@ -20,6 +20,7 @@ type Settings = {
   c25k_max_registrations: number | null
   c25k_session_order: SessionOrder | null
   c25k_week_overrides: WeekOverrides | null
+  c25k_lost_week: number | null
 }
 
 type WeekText = Record<string, Record<SlotKey, SlotText> & { title: string }>
@@ -70,6 +71,42 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
   const [c25kSessionsBusy,   setC25kSessionsBusy]   = useState(false)
   const ukDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   const [c25kSessionsMsg,    setC25kSessionsMsg]    = useState<string | null>(null)
+  // A lost week (Dec 2026): saved and applied straight away, with its own button.
+  const [c25kLostSaved,  setC25kLostSaved]  = useState<number | null>(initial.c25k_lost_week)
+  const [c25kLostChoice, setC25kLostChoice] = useState<string>(initial.c25k_lost_week ? String(initial.c25k_lost_week) : '')
+  const [c25kLostBusy,   setC25kLostBusy]   = useState(false)
+  const [c25kLostMsg,    setC25kLostMsg]    = useState<string | null>(null)
+
+  async function applyLostWeek() {
+    const week = c25kLostChoice ? Number(c25kLostChoice) : null
+    const question = week
+      ? `Cancel both week ${week} sessions and switch the rest of the course to the 9-week plan (week 5, the bridge week, is dropped; graduation stays the same)? This changes the live sessions and what runners see.`
+      : 'Put the course back to the normal 10 weeks? The week cancelled here comes back and week 5 returns.'
+    if (!window.confirm(question)) return
+    setC25kLostBusy(true)
+    setC25kLostMsg(null)
+    try {
+      const res = await fetch('/api/admin/c25k/sessions?updateOnly=1', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lost_week: week }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok && res.status !== 207) {
+        setC25kLostMsg(body.error ?? `Failed (${res.status})`)
+      } else {
+        setC25kLostSaved(week)
+        const errs = Array.isArray(body.errors) && body.errors.length ? ` ${body.errors.length} failed: ${body.errors[0]}` : ''
+        setC25kLostMsg((week
+          ? `Week ${week} is cancelled and the course is now the 9-week plan. ${body.updated} sessions updated.`
+          : `Back to the normal 10 weeks. ${body.updated} sessions updated.`) + errs)
+      }
+    } catch {
+      setC25kLostMsg('Could not reach the server. Try again.')
+    } finally {
+      setC25kLostBusy(false)
+    }
+  }
 
   // C25K sessions as runs rows (lib/c25kSessions.ts), built from the SAVED start date.
   async function createC25kSessions() {
@@ -390,6 +427,44 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
               <p role="status" style={{ fontSize: 'var(--text-xs)', color: 'var(--dim)', margin: '8px 0 0' }}>{c25kSessionsMsg}</p>
             )}
           </div>
+        </div>
+
+        {/* A lost week: the 9-week plan (lib/c25kProgramme.ts scheduleProgramme) */}
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+          <label htmlFor="c25k-lost-week" style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--muted)', marginBottom: 4 }}>Lost week</label>
+          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--faint)', margin: '0 0 10px', lineHeight: 1.5 }}>
+            If a week in weeks 1 to 5 is called off (ice, usually), pick it here. Both its sessions are cancelled, week 5 (the bridge week) is dropped, and the rest of the course runs as the 9-week plan, renumbered 1 to 9, finishing on the same graduation day. The sessions, the programme page and the app all follow. Pick &ldquo;No week lost&rdquo; to undo. Applies straight away; it does not need Save.
+          </p>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <select
+              id="c25k-lost-week"
+              value={c25kLostChoice}
+              onChange={e => setC25kLostChoice(e.target.value)}
+              style={{
+                background: 'var(--bg)', border: '1px solid var(--border-2)', borderRadius: 8,
+                padding: '9px 12px', fontSize: 'var(--text-sm)', color: 'var(--dim)', fontFamily: 'Inter, sans-serif',
+              }}
+            >
+              <option value="">No week lost (10 weeks)</option>
+              {LOSABLE_WEEKS.map(w => <option key={w} value={String(w)}>Week {w} lost</option>)}
+            </select>
+            <button
+              type="button"
+              onClick={applyLostWeek}
+              disabled={c25kLostBusy || (c25kLostChoice ? Number(c25kLostChoice) : null) === c25kLostSaved}
+              style={{
+                background: 'var(--card-hi)', border: '1px solid var(--border-2)', borderRadius: 8,
+                padding: '9px 14px', fontSize: 'var(--text-sm)', color: 'var(--white)', fontFamily: 'Inter, sans-serif',
+                cursor: c25kLostBusy ? 'wait' : 'pointer',
+                opacity: (c25kLostChoice ? Number(c25kLostChoice) : null) === c25kLostSaved ? 0.5 : 1,
+              }}
+            >
+              {c25kLostBusy ? 'Applying...' : 'Apply'}
+            </button>
+          </div>
+          <p role="status" style={{ fontSize: 'var(--text-xs)', color: c25kLostSaved ? 'var(--orange)' : 'var(--muted)', margin: '8px 0 0' }}>
+            {c25kLostMsg ?? (c25kLostSaved ? `Now: week ${c25kLostSaved} lost, 9-week plan.` : 'Now: the normal 10 weeks.')}
+          </p>
         </div>
 
         {/* Weeks 6 and 7: the runs in the admin's own words (lib/c25kProgramme.ts) */}
