@@ -3,6 +3,8 @@ import { useState } from 'react'
 import Link from 'next/link'
 import Nav from '@/components/layout/Nav'
 import { createClient } from '@/utils/supabase/client'
+import GetTheApp from '@/components/GetTheApp'
+import { C25K_TUESDAY_MEETING, C25K_THURSDAY_MEETING } from '@/lib/c25kSessions'
 
 /* ── Types ── */
 interface FormData {
@@ -491,6 +493,10 @@ function StepWelcome({ name, email, nextRun, onReset, isC25K, c25kSession }: {
   const sessionText = c25kSession === 'tuesday' ? 'Tuesday evenings'
     : c25kSession === 'thursday' ? 'Thursday evenings'
     : 'Tuesday and Thursday evenings'
+  // Tuesday sessions meet in Whitefield, Thursday ones at the market.
+  const meeting = c25kSession === 'tuesday' ? C25K_TUESDAY_MEETING
+    : c25kSession === 'thursday' ? C25K_THURSDAY_MEETING
+    : null
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault()
@@ -540,7 +546,12 @@ function StepWelcome({ name, email, nextRun, onReset, isC25K, c25kSession }: {
           <p style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#f5a623', marginBottom: 8 }}>Your C25K plan</p>
           <p style={{ fontSize: 'var(--text-sm)', fontWeight: 300, color: 'var(--muted)', lineHeight: 1.6, margin: 0 }}>
             <strong style={{ color: 'var(--dim)' }}>Sessions:</strong> {sessionText}<br />
-            <strong style={{ color: 'var(--dim)' }}>Meeting point:</strong> Radcliffe Market, Blackburn Street, M26 1PN<br />
+            {meeting
+              ? <><strong style={{ color: 'var(--dim)' }}>Meeting point:</strong> {meeting}<br /></>
+              : <>
+                  <strong style={{ color: 'var(--dim)' }}>Tuesdays:</strong> {C25K_TUESDAY_MEETING}<br />
+                  <strong style={{ color: 'var(--dim)' }}>Thursdays:</strong> {C25K_THURSDAY_MEETING}<br />
+                </>}
             <strong style={{ color: 'var(--dim)' }}>Start time:</strong> 7:00pm
           </p>
         </div>
@@ -574,6 +585,7 @@ function StepWelcome({ name, email, nextRun, onReset, isC25K, c25kSession }: {
         </form>
       </div>
 
+      <GetTheApp isC25K={isC25K} />
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--faint)', marginBottom: 8 }}>
         <Link href="/routes" style={{ color: 'var(--faint)' }}>Explore the routes</Link>
       </p>
