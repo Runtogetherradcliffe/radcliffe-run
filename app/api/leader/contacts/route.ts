@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const { data: members, error } = await db
     .from('members')
     .select(
-      'id, first_name, last_name, mobile, emergency_name, emergency_phone, emergency_relationship, medical_info, photo_consent, created_at'
+      'id, first_name, last_name, mobile, emergency_name, emergency_phone, emergency_relationship, medical_info, photo_consent, created_at, cohort, c25k_session'
     )
     .eq('status', 'active')
     .order('first_name', { ascending: true })

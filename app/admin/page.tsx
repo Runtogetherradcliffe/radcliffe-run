@@ -31,6 +31,23 @@ export default async function AdminPage() {
     supabaseAdmin().from('site_settings').select('weekly_note, hero_image_url, sync_thursday_sheet, sync_social_sheet, show_social_calendar, email_default_subject, email_default_opening, email_default_closing, c25k_enabled, c25k_registration_open, c25k_start_date, c25k_cohort_label, c25k_max_registrations, c25k_session_order, c25k_week_overrides, c25k_lost_week').single(),
   ])
 
+  // C25K registrations at a glance while C25K is switched on. "both" counts for each night,
+  // as on the leader roster (/leader/c25k), which is where the names are.
+  let c25k: { total: number; tue: number; thu: number } | null = null
+  if (settings?.c25k_enabled) {
+    const { data: cohort } = await supabaseAdmin()
+      .from('members')
+      .select('c25k_session')
+      .eq('status', 'active')
+      .eq('cohort', 'c25k')
+    const rows = cohort ?? []
+    c25k = {
+      total: rows.length,
+      tue: rows.filter(r => r.c25k_session === 'tuesday' || r.c25k_session === 'both').length,
+      thu: rows.filter(r => r.c25k_session === 'thursday' || r.c25k_session === 'both').length,
+    }
+  }
+
   return (
     <AdminShell userEmail={user.email ?? ''}>
       <main style={{ flex: 1, padding: 32, maxWidth: 900 }}>
@@ -46,6 +63,25 @@ export default async function AdminPage() {
           <StatCard value={runCount ?? 0}    label="Upcoming runs" sub="Scheduled ahead" />
           <StatCard value={roundupCount ?? 0} label="Roundups published" sub="On radcliffe.run" />
         </div>
+
+        {/* C25K registrations */}
+        {c25k && (
+          <a href="/leader/c25k" style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap',
+            background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
+            padding: '16px 20px', marginBottom: 40, textDecoration: 'none',
+          }}>
+            <div>
+              <p style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--white)', margin: '0 0 2px' }}>
+                Couch to 5K registrations: {c25k.total}
+              </p>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--muted)', margin: 0 }}>
+                Tuesdays {c25k.tue} · Thursdays {c25k.thu}
+              </p>
+            </div>
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--orange)' }}>View roster →</span>
+          </a>
+        )}
 
         {/* Recent registrations */}
         <div>

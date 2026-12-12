@@ -124,6 +124,15 @@ export default function Nav() {
               Merch
             </a>
           </div>
+          {isLeader && (
+            <Link href="/leader" style={{
+              fontSize: 'var(--text-sm)', fontWeight: 500, textDecoration: 'none',
+              color: active('/leader') ? 'var(--white)' : 'var(--faint)', padding: '6px 14px',
+              border: '1px solid var(--border-2)', borderRadius: 8,
+            }}>
+              Leaders
+            </Link>
+          )}
           {isAdmin && (
             <Link href="/admin" style={{
               fontSize: 'var(--text-sm)', fontWeight: 500, textDecoration: 'none',
@@ -223,12 +232,26 @@ export default function Nav() {
               href="/leader"
               style={{
                 fontSize: 22, fontWeight: 600,
-                color: active('/leader') ? 'var(--white)' : 'var(--muted)',
+                color: path === '/leader' ? 'var(--white)' : 'var(--muted)',
                 textDecoration: 'none', letterSpacing: '-0.02em',
               }}
               onClick={() => setOpen(false)}
             >
               Emergency contacts
+            </Link>
+          )}
+
+          {isLeader && c25kOn && (
+            <Link
+              href="/leader/c25k"
+              style={{
+                fontSize: 22, fontWeight: 600,
+                color: active('/leader/c25k') ? 'var(--white)' : 'var(--muted)',
+                textDecoration: 'none', letterSpacing: '-0.02em',
+              }}
+              onClick={() => setOpen(false)}
+            >
+              C25K roster
             </Link>
           )}
 
