@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { sendBrevoEmail } from '@/lib/brevo'
+import { ANDROID_APP_URL, IOS_APP_URL } from '@/lib/appStores'
 
 const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -68,6 +69,25 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
       </table>
     </td></tr>` : ''
 
+  // The app, for everyone: C25K members get their programme tab there too.
+  const appLine = isC25K
+    ? 'Your C25K programme, session reminders and any cancellations, on your phone.'
+    : 'This week&rsquo;s run, route maps, reminders and any cancellations, on your phone.'
+  const appLinePlain = isC25K
+    ? 'Your C25K programme, session reminders and any cancellations, on your phone.'
+    : "This week's run, route maps, reminders and any cancellations, on your phone."
+  const appBlock = `
+    <tr><td style="padding:0 0 24px">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8f8f8;border-radius:8px;border-left:4px solid #f5a623">
+        <tr><td style="padding:16px 20px">
+          <p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#f5a623">Get the RTR app</p>
+          <p style="margin:0 0 12px;font-size:14px;color:#444;line-height:1.6">${appLine} Sign in with this email address.</p>
+          <a href="${IOS_APP_URL}" style="display:inline-block;background:#0a0a0a;color:#ffffff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:6px;text-decoration:none;margin:0 8px 8px 0">App Store</a>
+          <a href="${ANDROID_APP_URL}" style="display:inline-block;background:#0a0a0a;color:#ffffff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:6px;text-decoration:none;margin:0 0 8px 0">Google Play</a>
+        </td></tr>
+      </table>
+    </td></tr>`
+
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#f0f0f0;font-family:Inter,Arial,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:40px 20px">
   <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden">
@@ -84,6 +104,7 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
         </td></tr>
         ${c25kProgrammeBlock}
         ${runBlock}
+        ${appBlock}
         <tr><td style="padding:0 0 24px;text-align:center">
           <a href="${siteUrl}/signin" style="display:inline-block;background:#f5a623;color:#0a0a0a;font-size:14px;font-weight:700;padding:12px 28px;border-radius:8px;text-decoration:none">Sign in to your profile</a>
         </td></tr>
@@ -95,7 +116,7 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
   </table>
   </td></tr></table></body></html>`
 
-  const text = `Welcome to Run Together Radcliffe, ${firstName}!\n\n${introPlain}\n\n${isC25K ? `View your full programme at: ${siteUrl}/c25k/programme\n\n` : ''}${run && !isC25K ? `Next run: ${run.title} on ${fmtDate(run.date)} at 7pm, ${run.meeting_point}\n\n` : ''}Sign in to your profile: ${siteUrl}/signin\n\nRun Together Radcliffe · Radcliffe Market, Blackburn Street, M26 1PN`
+  const text = `Welcome to Run Together Radcliffe, ${firstName}!\n\n${introPlain}\n\n${isC25K ? `View your full programme at: ${siteUrl}/c25k/programme\n\n` : ''}${run && !isC25K ? `Next run: ${run.title} on ${fmtDate(run.date)} at 7pm, ${run.meeting_point}\n\n` : ''}Get the RTR app: ${appLinePlain} Sign in with this email address.\nApp Store: ${IOS_APP_URL}\nGoogle Play: ${ANDROID_APP_URL}\n\nSign in to your profile: ${siteUrl}/signin\n\nRun Together Radcliffe · Radcliffe Market, Blackburn Street, M26 1PN`
 
   await sendBrevoEmail({
     sender:      { name: fromName, email: from },
