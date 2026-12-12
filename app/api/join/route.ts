@@ -40,11 +40,11 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
     : 'Tuesday and Thursday evenings'
 
   const introText = isC25K
-    ? `You&rsquo;re signed up for our Couch to 5K programme. Sessions run on ${sessionText} at 7pm. Just turn up in comfortable clothes and trainers.`
+    ? `You&rsquo;re signed up for our Couch to 5K programme. Sessions run on ${sessionText} at 7pm. Come in comfortable clothes and trainers. From autumn to spring you also need hi-vis and/or a light, as it&rsquo;s dark at 7pm.`
     : `You&rsquo;re now registered with Run Together Radcliffe. We meet every Thursday at 7pm, no need to book, just turn up.`
 
   const introPlain = isC25K
-    ? `You're signed up for our Couch to 5K programme. Sessions run on ${sessionText} at 7pm. Just turn up in comfortable clothes and trainers.`
+    ? `You're signed up for our Couch to 5K programme. Sessions run on ${sessionText} at 7pm. Come in comfortable clothes and trainers. From autumn to spring you also need hi-vis and/or a light, as it's dark at 7pm.`
     : `You're now registered with Run Together Radcliffe. We meet every Thursday at 7pm, no need to book, just turn up.`
 
   const c25kProgrammeBlock = isC25K ? `

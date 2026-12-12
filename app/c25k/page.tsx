@@ -403,7 +403,7 @@ export default async function C25KPage() {
                 },
                 {
                   q: 'What should I wear?',
-                  a: 'Comfortable clothes and a pair of trainers. Running shoes are ideal but not essential for the early weeks. Hi-vis or a clip-on light is useful in autumn and winter.',
+                  a: 'Comfortable clothes and a pair of trainers. Running shoes are ideal but not essential for the early weeks. From autumn to spring you also need hi-vis and/or a light, as it is dark at 7pm.',
                 },
                 {
                   q: 'What if I miss a week or need to repeat one?',
