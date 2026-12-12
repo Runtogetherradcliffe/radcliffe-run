@@ -6,6 +6,11 @@ import ProgrammeClient from './ProgrammeClient'
 import type { WeekOverrides } from '@/lib/c25kProgramme'
 import Link from 'next/link'
 
+// Rendered per request: the page reads the visitor's session and live settings.
+// Without this, Next prerendered it at build time while C25K was switched off,
+// and served that 404 even after C25K was switched on.
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'Programme - Couch to 5K - radcliffe.run',
   description: 'Your full week-by-week Couch to 5K session breakdown.',
