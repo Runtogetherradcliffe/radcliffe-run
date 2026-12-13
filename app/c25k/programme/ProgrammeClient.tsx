@@ -224,7 +224,7 @@ export default function ProgrammeClient({ firstName, session, isLeader, sessionO
       <div style={{ marginTop: 32, padding: '16px 20px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12 }}>
         <p style={{ fontSize: 'var(--text-sm)', fontWeight: 300, color: 'var(--muted)', margin: 0, lineHeight: 1.6 }}>
           <strong style={{ color: 'var(--dim)' }}>Can&rsquo;t make a session?</strong>{' '}
-          No problem - if you miss a week or need to repeat one, just carry on where you left off. The programme works best at your own pace.
+          No problem - just come along to the next one. The leaders will help you pick up where the group is, and there is an extra week built into the programme to help you catch up.
         </p>
       </div>
     </div>

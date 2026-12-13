@@ -406,12 +406,12 @@ export default async function C25KPage() {
                   a: 'Comfortable clothes and a pair of trainers. Running shoes are ideal but not essential for the early weeks. From autumn to spring you also need hi-vis and/or a light, as it is dark at 7pm.',
                 },
                 {
-                  q: 'What if I miss a week or need to repeat one?',
-                  a: 'Completely fine - and common. If a week feels tough, do it again. The programme works best at your own pace.',
+                  q: 'What if I miss a session?',
+                  a: 'Just come along to the next one. The leaders will help you pick up where the group is, and there is an extra week built into the programme to help anyone who has fallen behind catch up.',
                 },
                 {
                   q: 'What happens after the 10 weeks?',
-                  a: 'You graduate to the main Thursday group runs! The regular group does 5K and 8K routes and is welcoming to all paces.',
+                  a: 'You graduate to the regular group runs! Couch to 5K is run jointly with Run Together Whitefield, so you can carry on with their Tuesday runs, our Thursday runs, or both. Both groups welcome all paces.',
                 },
                 {
                   q: 'Is there a cost?',
