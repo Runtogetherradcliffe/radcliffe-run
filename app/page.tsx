@@ -307,9 +307,16 @@ export default async function HomePage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {nextWeekRuns.map(run => {
                     const slug = run.route_slug
-                    const group = slug?.startsWith('trail-5k--') || slug?.startsWith('road-5k--') ? '5K'
-                               : slug?.startsWith('trail-8k--') || slug?.startsWith('road-8k--') ? '8K'
-                               : null
+                    const slugGroup = slug?.startsWith('trail-5k--') || slug?.startsWith('road-5k--') ? '5K'
+                                    : slug?.startsWith('trail-8k--') || slug?.startsWith('road-8k--') ? '8K'
+                                    : null
+                    // The row's own distance (5 or 8, from the sheet column) is its group.
+                    // The slug prefix is only the route's catalogue home: when both groups
+                    // share a route (the Christmas route, 17 Dec 2026) the 8k row carries
+                    // a road-5k slug and was shown as a second 5-6k line.
+                    const group = slugGroup && run.distance_km != null
+                      ? (Number(run.distance_km) >= 8 ? '8K' : '5K')
+                      : slugGroup
                     return (
                       <Link key={run.id} href={`/runs/${run.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 3, alignItems: 'center', padding: '8px 10px', borderRadius: 6, textDecoration: 'none', ...(group === '5K' ? { background: 'rgba(76,175,118,0.06)', border: '1px solid rgba(76,175,118,0.2)', color: '#4caf76' } : group === '8K' ? { background: 'rgba(91,155,213,0.06)', border: '1px solid rgba(91,155,213,0.2)', color: '#5b9bd5' } : { background: 'var(--card-hi)', border: '1px solid var(--border)', color: 'var(--muted)' }) }}>
                         {group === '5K' && (
