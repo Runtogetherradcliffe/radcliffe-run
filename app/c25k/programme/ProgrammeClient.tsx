@@ -132,6 +132,9 @@ function LostWeekRow({ startDate, calWeek }: { startDate: string | null; calWeek
 
 type Props = {
   firstName: string
+  /** The cohort WhatsApp invite. Passed ONLY for signed-in cohort members and
+   * leaders (page.tsx) from the server env var; null hides the box. */
+  whatsappUrl?: string | null
   session: string | null
   isLeader: boolean
   sessionOrder: SessionOrder
@@ -140,7 +143,7 @@ type Props = {
   lostWeek: number | null
 }
 
-export default function ProgrammeClient({ firstName, session, isLeader, sessionOrder, weekOverrides, startDate, lostWeek }: Props) {
+export default function ProgrammeClient({ firstName, session, isLeader, sessionOrder, weekOverrides, startDate, lostWeek, whatsappUrl }: Props) {
   const sessionLabel = session === 'tuesday'  ? 'Tuesdays'
     : session === 'thursday' ? 'Thursdays'
     : 'Tuesdays and Thursdays'
@@ -195,6 +198,20 @@ export default function ProgrammeClient({ firstName, session, isLeader, sessionO
           </>
         )}
       </div>
+
+      {whatsappUrl && (
+        <div style={{ marginBottom: 36, padding: '16px 20px', background: 'var(--green-bg)', border: '1px solid var(--border)', borderLeft: '3px solid var(--green)', borderRadius: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'space-between' }}>
+          <div style={{ flex: '1 1 260px' }}>
+            <p style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--green)', margin: '0 0 6px' }}>Cohort WhatsApp group</p>
+            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 300, color: 'var(--dim)', lineHeight: 1.6, margin: 0 }}>
+              Meet the rest of the group and the leaders, ask questions and get updates. Please keep the link to yourself.
+            </p>
+          </div>
+          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', background: 'var(--green)', color: 'var(--bg)', fontSize: 'var(--text-sm)', fontWeight: 700, padding: '10px 18px', borderRadius: 8, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+            Join the WhatsApp group &rarr;
+          </a>
+        </div>
+      )}
 
       {/* Legend */}
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 28 }}>

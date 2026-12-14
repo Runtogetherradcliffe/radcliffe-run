@@ -5,6 +5,7 @@ import Nav from '@/components/layout/Nav'
 import ProgrammeClient from './ProgrammeClient'
 import type { WeekOverrides } from '@/lib/c25kProgramme'
 import Link from 'next/link'
+import { c25kWhatsappUrl } from '@/lib/c25kWhatsapp'
 
 // Rendered per request: the page reads the visitor's session and live settings.
 // Without this, Next prerendered it at build time while C25K was switched off,
@@ -122,6 +123,9 @@ export default async function ProgrammePage() {
             weekOverrides={(settings.c25k_week_overrides as WeekOverrides | null) ?? null}
             startDate={startDate}
             lostWeek={(settings.c25k_lost_week as number | null) ?? null}
+            // Only reached when canAccess (cohort member or leader): the invite
+            // never goes into the page for anyone else. See lib/c25kWhatsapp.ts.
+            whatsappUrl={c25kWhatsappUrl()}
           />
         </div>
       </main>

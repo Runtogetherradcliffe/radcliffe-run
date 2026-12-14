@@ -228,7 +228,8 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
 
 - **The C25K WhatsApp invite link is a secret (Dec 2026).** It lives only in the
   server env var `C25K_WHATSAPP_URL` (`lib/c25kWhatsapp.ts`), shown in the C25K
-  welcome email. Never commit it (the repo is public) or store it in `site_settings`
+  welcome email and, for signed-in cohort members and leaders only, on
+  `/c25k/programme`. Never commit it (the repo is public) or store it in `site_settings`
   (anon-readable): anyone with the link can join the group and see members' phone
   numbers. Tests use placeholder codes only.
 
