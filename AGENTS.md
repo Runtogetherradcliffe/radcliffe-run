@@ -226,6 +226,12 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
   eases as the account warms up. "Accepted" in our logs is not "delivered" - check Brevo's
   own transactional log for delivery status.
 
+- **The C25K WhatsApp invite link is a secret (Dec 2026).** It lives only in the
+  server env var `C25K_WHATSAPP_URL` (`lib/c25kWhatsapp.ts`), shown in the C25K
+  welcome email. Never commit it (the repo is public) or store it in `site_settings`
+  (anon-readable): anyone with the link can join the group and see members' phone
+  numbers. Tests use placeholder codes only.
+
 ## Styling and theming
 
 - **Never hardcode hex colours or px font sizes in TSX.** Use the CSS variables

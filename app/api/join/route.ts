@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { sendBrevoEmail } from '@/lib/brevo'
 import { ANDROID_APP_URL, IOS_APP_URL } from '@/lib/appStores'
+import { c25kWhatsappUrl } from '@/lib/c25kWhatsapp'
 
 const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -58,6 +59,23 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
       </table>
     </td></tr>` : ''
 
+  // The cohort's WhatsApp group (Dec 2026). The invite link lives ONLY in the
+  // server env var C25K_WHATSAPP_URL, never in code or site_settings: this repo
+  // is public and site_settings is anon-readable, and anyone holding the link
+  // can join and see members' phone numbers. Unset = no block. Change it in
+  // Vercel for each new cohort, then redeploy (env changes need a new deployment).
+  const whatsappUrl = isC25K ? c25kWhatsappUrl() : null
+  const whatsappBlock = whatsappUrl ? `
+    <tr><td style="padding:0 0 24px">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8f8f8;border-radius:8px;border-left:4px solid #25d366">
+        <tr><td style="padding:16px 20px">
+          <p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#1a9e4b">Cohort WhatsApp group</p>
+          <p style="margin:0 0 12px;font-size:14px;color:#444;line-height:1.6">Meet the rest of the group and the leaders, ask questions and get updates. Please keep the link to yourself.</p>
+          <a href="${whatsappUrl}" style="display:inline-block;background:#25d366;color:#0a0a0a;font-size:13px;font-weight:700;padding:10px 20px;border-radius:6px;text-decoration:none">Join the WhatsApp group &rarr;</a>
+        </td></tr>
+      </table>
+    </td></tr>` : ''
+
   const runBlock = run && !isC25K ? `
     <tr><td style="padding:0 0 24px">
       <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8f8f8;border-radius:8px;border-left:4px solid #f5a623">
@@ -103,6 +121,7 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
           <p style="margin:0;font-size:15px;color:#444;line-height:1.7">${introText}</p>
         </td></tr>
         ${c25kProgrammeBlock}
+        ${whatsappBlock}
         ${runBlock}
         ${appBlock}
         <tr><td style="padding:0 0 24px;text-align:center">
@@ -116,7 +135,7 @@ async function sendWelcomeEmail(firstName: string, email: string, cohort?: strin
   </table>
   </td></tr></table></body></html>`
 
-  const text = `Welcome to Run Together Radcliffe, ${firstName}!\n\n${introPlain}\n\n${isC25K ? `View your full programme at: ${siteUrl}/c25k/programme\n\n` : ''}${run && !isC25K ? `Next run: ${run.title} on ${fmtDate(run.date)} at 7pm, ${run.meeting_point}\n\n` : ''}Get the RTR app: ${appLinePlain} Sign in with this email address.\nApp Store: ${IOS_APP_URL}\nGoogle Play: ${ANDROID_APP_URL}\n\nSign in to your profile: ${siteUrl}/signin\n\nRun Together Radcliffe · Radcliffe Market, Blackburn Street, M26 1PN`
+  const text = `Welcome to Run Together Radcliffe, ${firstName}!\n\n${introPlain}\n\n${isC25K ? `View your full programme at: ${siteUrl}/c25k/programme\n\n` : ''}${whatsappUrl ? `Join the cohort WhatsApp group (please keep the link to yourself): ${whatsappUrl}\n\n` : ''}${run && !isC25K ? `Next run: ${run.title} on ${fmtDate(run.date)} at 7pm, ${run.meeting_point}\n\n` : ''}Get the RTR app: ${appLinePlain} Sign in with this email address.\nApp Store: ${IOS_APP_URL}\nGoogle Play: ${ANDROID_APP_URL}\n\nSign in to your profile: ${siteUrl}/signin\n\nRun Together Radcliffe · Radcliffe Market, Blackburn Street, M26 1PN`
 
   await sendBrevoEmail({
     sender:      { name: fromName, email: from },
