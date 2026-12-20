@@ -554,6 +554,12 @@ Route map imagery: every route has a dark webp and a light webp;
    `python3 scripts/generate_route_maps.py --theme light <slug>`
    (OSM tiles + staticmap; CartoDB washes out rural areas).
 3. Add the entry to `lib/routes.ts` (no apostrophes or em dashes in descriptions).
+   If the route does not start at Radcliffe Market, also give it
+   `start: { at: [lat, lng], name: '...', map: '...' }` - `at` is the GPX's first point,
+   `map` the schedule's own Google Maps link (leave it out if there is none, and the link
+   uses `at`). The Routes page
+   says "Starts at Radcliffe Market" for any route without one, and
+   `tests/routeAssets.test.ts` fails if a GPX starting over 1 km away has no `start`.
 4. Ship GPX + both webps + routes.ts together.
 5. Update the run row in Supabase: `route_slug` AND `strava_url`.
 

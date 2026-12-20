@@ -22,6 +22,16 @@ function TerrainBadge({ terrain }: { terrain: Terrain }) {
   )
 }
 
+/* ── Where the route starts ── */
+function StartPoint({ route: { start } }: { route: Route }) {
+  const href = start
+    ? start.map ?? `https://www.google.com/maps/search/?api=1&query=${start.at.join(',')}`
+    : 'https://maps.app.goo.gl/d1FUYuqmNVpsWUs99'
+  return (
+    <>Starts at <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{start?.name ?? 'Radcliffe Market'}</a></>
+  )
+}
+
 /* ── GPX parsing ── */
 async function loadGPXCoords(file: string): Promise<[number, number][]> {
   const res = await fetch(`/gpx/${file}`)
@@ -418,7 +428,7 @@ export default function RoutesClient({ nameOverrides = {} }: { nameOverrides?: R
                     </div>
                   ))}
                 </div>
-                <p style={{ fontSize: 12, color: 'var(--faint)', marginBottom: 14 }}>📍 Starts at <a href="https://maps.app.goo.gl/d1FUYuqmNVpsWUs99" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>Radcliffe Market</a></p>
+                <p style={{ fontSize: 12, color: 'var(--faint)', marginBottom: 14 }}>📍 <StartPoint route={selected} /></p>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <GpxButton file={selected.file} />
                   {selected.strava && (
