@@ -48,4 +48,35 @@ describe('parseSocialRows', () => {
     expect(run.start_time).toBeNull()
     expect(run.end_time).toBeNull()
   })
+
+  it('links our own route without printing its URL in the notes', () => {
+    const url = 'https://www.radcliffe.run/routes#social-long-run--jumbles-turton-tower'
+    const [run] = parseSocialRows([header, [...row.slice(0, 5), url, '8.6k', 'Trail shoes advised']])
+    expect(run.route_slug).toBe('social-long-run--jumbles-turton-tower')
+    expect(run.description).toBe('Trail shoes advised')
+    const [noNotes] = parseSocialRows([header, [...row.slice(0, 5), url, '8.6k', '']])
+    expect(noNotes.description).toBeNull()
+    // The old site's links carry the same slug.
+    expect(parseSocialRows([header, row])[0].description).toBe('1 steep uphill and 1 steep downhill')
+  })
+
+  it('still prints an outside route link, which is the only way to reach it', () => {
+    const url = 'https://www.plotaroute.com/route/1133607'
+    const [run] = parseSocialRows([header, [...row.slice(0, 5), url, '18.7', 'Bring water']])
+    expect(run.description).toBe(`Bring water · Route: ${url}`)
+    expect(run.route_slug).toBeNull()
+  })
+
+  it('reads the meeting point map link from column K', () => {
+    const link = 'https://maps.app.goo.gl/rK1h4zDiAStTmPv29'
+    const [run] = parseSocialRows([[...header, 'Map link'], [...row, ` ${link} `]])
+    expect(run.meeting_map_url).toBe(link)
+    expect(run.google_event_id).toBe('ien52d4o8g9oikrc5rkh5c3oc8@google.com')
+  })
+
+  it('has no map link when the column is missing, blank or not a link', () => {
+    expect(parseSocialRows([header, row])[0].meeting_map_url).toBeNull()
+    expect(parseSocialRows([header, [...row, '']])[0].meeting_map_url).toBeNull()
+    expect(parseSocialRows([header, [...row, 'by the visitor centre']])[0].meeting_map_url).toBeNull()
+  })
 })
