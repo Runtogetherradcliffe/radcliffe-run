@@ -509,6 +509,12 @@ Route map imagery: every route has a dark webp and a light webp;
   Thursday" card in Upcoming and, when it is this week, in the hero card with the
   next run's date; `app/runs/[id]/page.tsx` renders a plain notice for one. Push,
   check-in, email route blocks and attendance skip them like any cancelled run.
+- **Social meeting links.** Column K ("Map link") of the social sheet holds a normal
+  Google Maps share link for the meeting point (Dec 2026). The sync stores it in
+  `runs.meeting_map_url` and resolves `meeting_lat`/`meeting_lng` from it, exactly as for
+  on-tour Thursdays, so the run page shows "Open in maps" and the app opens the exact
+  spot. Anything that is not an https link is ignored. It sits after Event ID so the
+  columns other systems read do not move.
 - **Start times.** The social sheet has "Start Time"/"End Time" columns (cols 2-3);
   `parseTime()` normalises `10:30`, `9:00` and `09:00:00` alike and writes them to
   `runs.start_time`/`end_time`. The Thursday sheet has no time column, so those rows

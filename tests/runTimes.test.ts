@@ -48,4 +48,17 @@ describe('parseSocialRows', () => {
     expect(run.start_time).toBeNull()
     expect(run.end_time).toBeNull()
   })
+
+  it('reads the meeting point map link from column K', () => {
+    const link = 'https://maps.app.goo.gl/rK1h4zDiAStTmPv29'
+    const [run] = parseSocialRows([[...header, 'Map link'], [...row, ` ${link} `]])
+    expect(run.meeting_map_url).toBe(link)
+    expect(run.google_event_id).toBe('ien52d4o8g9oikrc5rkh5c3oc8@google.com')
+  })
+
+  it('has no map link when the column is missing, blank or not a link', () => {
+    expect(parseSocialRows([header, row])[0].meeting_map_url).toBeNull()
+    expect(parseSocialRows([header, [...row, '']])[0].meeting_map_url).toBeNull()
+    expect(parseSocialRows([header, [...row, 'by the visitor centre']])[0].meeting_map_url).toBeNull()
+  })
 })

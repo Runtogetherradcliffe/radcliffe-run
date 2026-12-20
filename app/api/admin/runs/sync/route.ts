@@ -29,6 +29,7 @@ const SC = {
   date: 0, title: 1, startTime: 2, endTime: 3, location: 4, routeUrl: 5,
   distance: 6, notes: 7, cancelled: 8,
   eventId: 9,    // Google Calendar Event ID
+  mapUrl: 10,    // K - "Map link" - Google Maps share link for the meeting point
 }
 
 /* ── Helpers ── */
@@ -247,6 +248,7 @@ export function parseSocialRows(rows: string[][]): RunRow[] {
     const notes     = (row[SC.notes]     ?? '').trim()
     const cancelled = /^(yes|true|1)/i.test((row[SC.cancelled] ?? '').trim())
     const eventId   = (row[SC.eventId]   ?? '').trim()
+    const mapUrl    = (row[SC.mapUrl]    ?? '').trim()
 
     if (!title) continue
 
@@ -265,7 +267,9 @@ export function parseSocialRows(rows: string[][]): RunRow[] {
       route_slug:       extractSlug(routeUrl),
       strava_url:       null, // social run route links are not Strava URLs
       meeting_point:    location || 'Radcliffe Market, Blackburn Street, M26 1PN',
-      meeting_map_url:  null,
+      // Links only: a note typed in the column must not become a broken button.
+      meeting_map_url:  /^https:\/\//i.test(mapUrl) ? mapUrl : null,
+      // Resolved from the link in POST, as for on-tour Thursdays.
       meeting_lat:      null,
       meeting_lng:      null,
       leader_name:      null,
