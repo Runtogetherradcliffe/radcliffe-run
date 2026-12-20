@@ -44,7 +44,7 @@ lib/                  Core logic: brevo.ts, buildEmail.ts, sendScheduledEmail.ts
 utils/supabase/       client.ts (browser) and server.ts (user-JWT server client)
 middleware.ts         Protects /admin/*
 public/gpx/           GPX files, one per route slug
-public/route-maps/    Dark route card webps; light/ subfolder for light theme
+public/route-maps/    Dark route card webps (existence check only); light/ is what is shown
 scripts/              generate_route_maps.py (dark + light webp generation)
 supabase-*.sql        Schema + migration history (production schema:
                       supabase-schema-production.sql)
@@ -475,9 +475,9 @@ Font size vars: `--text-xs` 11/13px, `--text-sm` 13/15px, `--text-base` 14/16px,
 Intentionally hardcoded (do not convert to vars): terrain section backgrounds, C25K
 gradients and session accents, error reds, map polyline colours, Strava orange.
 
-Route map imagery: every route has a dark webp and a light webp;
-`components/ThemeMapImage.tsx` swaps between them via a MutationObserver on
-`data-theme`.
+Route map imagery: every route has a dark webp and a light webp.
+`components/ThemeMapImage.tsx` shows the light one in both themes (Dec 2026), as the
+native app does. The dark file is only used to check that a map exists.
 
 ---
 

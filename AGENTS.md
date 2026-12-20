@@ -242,9 +242,11 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
   `components/ThemeProvider.tsx`, the `lv` object in the inline anti-flash script in
   `app/layout.tsx`, and the `[data-theme="light"]` block in `app/globals.css`. A new
   colour token goes in all three plus a dark default in `:root`.
-- Route map cards use `<ThemeMapImage slug={...} />`, never `<img>` - every route needs
-  BOTH a dark webp (`public/route-maps/<slug>.webp`) and a light webp
-  (`public/route-maps/light/<slug>.webp`).
+- Route map cards use `<ThemeMapImage slug={...} />`, never `<img>`. It shows the LIGHT
+  map (`public/route-maps/light/<slug>.webp`) in both themes (Paul, 20 Dec 2026: the dark
+  set is hard to read; the app already did this). Do not bring back the theme swap. Every
+  route still needs BOTH that and a dark webp (`public/route-maps/<slug>.webp`), because
+  the pages check the dark file to decide whether a map exists.
 - **The run card image is keyed on `runs.route_slug` alone, and need not be a map.**
   All three surfaces resolve it the same way: the site checks
   `public/route-maps/<slug>.webp` exists and renders `<ThemeMapImage>`, and the native
