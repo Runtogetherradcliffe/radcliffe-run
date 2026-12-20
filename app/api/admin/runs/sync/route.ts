@@ -252,8 +252,11 @@ export function parseSocialRows(rows: string[][]): RunRow[] {
 
     if (!title) continue
 
-    // Include Strava link in description if present
-    const parts = [notes, routeUrl ? `Route: ${routeUrl}` : null].filter(Boolean)
+    // An outside link (Strava, plotaroute) goes in the description, as it is the
+    // only way to reach the route. A link to our own routes page does not: it sets
+    // route_slug below, so the run already shows the route, map and GPX.
+    const ownRoute = /\/routes(?:\.html)?#./i.test(routeUrl)
+    const parts = [notes, routeUrl && !ownRoute ? `Route: ${routeUrl}` : null].filter(Boolean)
     const description = parts.join(' · ') || null
 
     out.push({
