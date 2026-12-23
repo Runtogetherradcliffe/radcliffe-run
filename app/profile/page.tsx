@@ -1,24 +1,34 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { membersByEmail } from '@/lib/memberLookup'
+import { pickMember, sameName } from '@/lib/memberPick'
 import Nav from '@/components/layout/Nav'
 import Footer from '@/components/layout/Footer'
 import ProfileClient from './ProfileClient'
 
 export const metadata = { title: 'My profile - radcliffe.run' }
 
+interface ProfileRow {
+  first_name: string; last_name: string; email: string; mobile: string | null
+  emergency_name: string; emergency_phone: string; emergency_relationship: string
+  medical_info: string | null; status: string; created_at: string
+  email_opt_out: boolean | null; photo_consent: boolean | null
+  theme: string | null; font_size: string | null
+}
+
 export default async function ProfilePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/signin')
 
-  const { data: member } = await supabaseAdmin()
-    .from('members')
-    .select('first_name, last_name, email, mobile, emergency_name, emergency_phone, emergency_relationship, medical_info, status, created_at, email_opt_out, photo_consent, theme, font_size')
-    .eq('email', user.email!)
-    .single()
+  const rows = await membersByEmail<ProfileRow>(user.email!,
+    'first_name, last_name, email, mobile, emergency_name, emergency_phone, emergency_relationship, medical_info, status, created_at, email_opt_out, photo_consent, theme, font_size')
 
+  const member = pickMember(rows)
   if (!member) redirect('/join')
+
+  // Anyone else registered on this address, so deleting can say who stays
+  const others = rows.filter(r => !sameName(r, member)).map(r => `${r.first_name.trim()} ${r.last_name.trim()}`)
 
   const joinedDate = new Date(member.created_at).toLocaleDateString('en-GB', {
     day: 'numeric', month: 'long', year: 'numeric',
@@ -49,7 +59,8 @@ export default async function ProfilePage() {
           </p>
         </div>
 
-        <ProfileClient member={{
+        <ProfileClient others={others} member={{
+          id:                      member.id,
           first_name:              member.first_name,
           last_name:               member.last_name,
           email:                   member.email,

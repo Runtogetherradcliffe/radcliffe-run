@@ -1,6 +1,8 @@
 import Nav from '@/components/layout/Nav'
 import Link from 'next/link'
 import { supabaseAdmin } from '@/lib/supabase'
+import { membersByEmail } from '@/lib/memberLookup'
+import { pickLeader } from '@/lib/memberPick'
 import { createClient } from '@/utils/supabase/server'
 
 export const metadata = {
@@ -142,16 +144,12 @@ export default async function C25KPage() {
   let joinHref = '/join?c25k=true'
   let isLeader = false
   if (user?.email) {
-    const { data: member } = await supabaseAdmin()
-      .from('members')
-      .select('cohort, is_run_leader')
-      .eq('email', user.email)
-      .eq('status', 'active')
-      .maybeSingle()
-    isLeader = !!member?.is_run_leader
-    if (member?.cohort === 'c25k' || isLeader) {
+    const active = (await membersByEmail<{ cohort: string | null }>(user.email, 'cohort'))
+      .filter(m => m.status === 'active')
+    isLeader = !!pickLeader(active)
+    if (isLeader || active.some(m => m.cohort === 'c25k')) {
       joinHref = '/c25k/programme'
-    } else if (member) {
+    } else if (active.length) {
       joinHref = '/c25k/join'
     }
   }

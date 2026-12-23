@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import { supabaseAdmin } from '@/lib/supabase'
 import NotifyClient from './NotifyClient'
 import AdminShell from '@/components/AdminShell'
@@ -7,9 +6,7 @@ import AdminShell from '@/components/AdminShell'
 export const metadata = { title: 'Notifications - radcliffe.run Admin' }
 
 export default async function AdminNotifyPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   // Count subscribers via service role - push_subscriptions is not readable by
   // the member-JWT client (no authenticated RLS policy; admin uses service role)

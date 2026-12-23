@@ -1,14 +1,11 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import RoutesAdminClient from './RoutesAdminClient'
 import AdminShell from '@/components/AdminShell'
 
 export const metadata = { title: 'Routes - radcliffe.run Admin' }
 
 export default async function RoutesAdminPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   return (
     <AdminShell userEmail={user.email ?? ''}>

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
+import { pickMember } from '@/lib/memberPick'
 
 const LIGHT_VARS: Record<string, string> = {
   '--bg': '#f4f4f4', '--card': '#ffffff', '--card-hi': '#f0f0f0',
@@ -65,15 +66,15 @@ export default function ThemeProvider() {
         const { data: { session } } = await supabase.auth.getSession()
         if (!session?.user?.email) return
 
-        const { data } = await supabase
+        const { data: rows } = await supabase
           .from('members')
-          .select('theme, font_size')
+          .select('id, theme, font_size, status, is_run_leader, created_at')
           .eq('email', session.user.email)
-          .single()
-        if (!data) return
+        const member = pickMember(rows) // a shared address has several rows
+        if (!member) return
 
-        const serverTheme    = data.theme     ?? 'dark'
-        const serverFontsize = data.font_size  ?? 'normal'
+        const serverTheme    = member.theme     ?? 'dark'
+        const serverFontsize = member.font_size  ?? 'normal'
 
         if (serverTheme !== cachedTheme || serverFontsize !== cachedFontsize) {
           localStorage.setItem('rtr-theme',    serverTheme)

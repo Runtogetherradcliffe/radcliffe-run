@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/utils/supabase/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { memberByEmail } from '@/lib/memberLookup'
 
 const supabaseAdminDirect = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -24,11 +24,7 @@ export async function POST(request: NextRequest) {
       const supabase = await createServerClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (user?.email) {
-        const { data: member } = await supabaseAdmin()
-          .from('members')
-          .select('id')
-          .eq('email', user.email)
-          .maybeSingle()
+        const member = await memberByEmail(user.email, 'id')
         memberId = member?.id ?? null
       }
     } catch {

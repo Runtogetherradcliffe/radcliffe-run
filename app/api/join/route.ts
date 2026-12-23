@@ -3,6 +3,9 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { sendBrevoEmail } from '@/lib/brevo'
 import { ANDROID_APP_URL, IOS_APP_URL } from '@/lib/appStores'
 import { c25kWhatsappUrl } from '@/lib/c25kWhatsapp'
+import { C25K_SESSIONS, checkC25kRegistration } from '@/lib/c25kRegistration'
+import { membersByEmail } from '@/lib/memberLookup'
+import { sameName, tidyName } from '@/lib/memberPick'
 
 const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -169,34 +172,24 @@ export async function POST(req: NextRequest) {
     const normalEmail = email.trim().toLowerCase()
     const db = supabaseAdmin()
 
-    // If registering for C25K, check capacity
+    // The only cohort is c25k, and joining it hands out the WhatsApp invite:
+    // refuse unless registration is open (and not full), whatever the form sent
+    if (cohort && cohort !== 'c25k') {
+      return NextResponse.json({ error: 'Unknown cohort' }, { status: 400 })
+    }
+    if (c25kSession && !C25K_SESSIONS.includes(c25kSession)) {
+      return NextResponse.json({ error: 'Invalid session' }, { status: 400 })
+    }
     if (cohort === 'c25k') {
-      const { data: capSettings } = await db
-        .from('site_settings')
-        .select('c25k_max_registrations')
-        .single()
-      const cap = capSettings?.c25k_max_registrations
-      if (cap) {
-        const { count } = await db
-          .from('members')
-          .select('*', { count: 'exact', head: true })
-          .eq('cohort', 'c25k')
-          .eq('status', 'active')
-        if ((count ?? 0) >= cap) {
-          return NextResponse.json({ error: 'Sorry, this cohort is now full.' }, { status: 409 })
-        }
-      }
+      const refusal = await checkC25kRegistration()
+      if (refusal) return NextResponse.json({ error: refusal }, { status: 409 })
     }
 
     // Check for existing registration before inserting - match on email + name
     // (email alone is not unique: family members may share an email address)
-    const { data: existing } = await db
-      .from('members')
-      .select('id')
-      .eq('email', normalEmail)
-      .eq('first_name', firstName.trim())
-      .eq('last_name', lastName.trim())
-      .maybeSingle()
+    const name = { first_name: tidyName(firstName), last_name: tidyName(lastName) }
+    const onAddress = await membersByEmail<{ first_name: string; last_name: string }>(normalEmail, 'first_name, last_name')
+    const existing = onAddress.some(m => sameName(m, name))
 
     if (existing) {
       // Already registered - fire an OTP so they can sign in, then tell the frontend
@@ -206,8 +199,8 @@ export async function POST(req: NextRequest) {
     }
 
     const { error } = await db.from('members').insert({
-      first_name:               firstName,
-      last_name:                lastName,
+      first_name:               name.first_name,
+      last_name:                name.last_name,
       email:                    normalEmail,
       mobile:                   mobile || null,
       emergency_name:           emergencyName,

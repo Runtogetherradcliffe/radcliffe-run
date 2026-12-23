@@ -1,14 +1,13 @@
-import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import RunsClient from './RunsClient'
 import AdminShell from '@/components/AdminShell'
 
 export const metadata = { title: 'Runs - radcliffe.run Admin' }
 
 export default async function RunsPage() {
+  const user = await requireAdminPage()
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
 
   const { data: runs, error } = await supabase
     .from('runs')

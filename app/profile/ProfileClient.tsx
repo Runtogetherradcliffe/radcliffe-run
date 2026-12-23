@@ -3,8 +3,10 @@
 import { useState, useEffect, ReactNode, CSSProperties } from 'react'
 import SignOutButton from './SignOutButton'
 import { applyTheme } from '@/components/ThemeProvider'
+import { createClient } from '@/utils/supabase/client'
 
 type Member = {
+  id: string
   first_name: string
   last_name: string
   email: string
@@ -99,7 +101,7 @@ function Toggle({ enabled, onChange, loading }: { enabled: boolean; onChange: ()
   )
 }
 
-export default function ProfileClient({ member: initial }: { member: Member }) {
+export default function ProfileClient({ member: initial, others }: { member: Member; others: string[] }) {
   const [member, setMember] = useState<Member>(initial)
   const [editSection, setEditSection] = useState<string | null>(null)
   const [form, setForm] = useState({ ...initial })
@@ -268,9 +270,20 @@ export default function ProfileClient({ member: initial }: { member: Member }) {
   const deleteAccount = async () => {
     setDeleting(true)
     try {
-      const res = await fetch('/api/profile', { method: 'DELETE' })
+      const res = await fetch('/api/profile', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: initial.id }), // exactly the person shown here
+      })
       if (!res.ok) throw new Error((await res.json()).error)
-      // Redirect to home - session is gone, auth user deleted
+      // On a shared address the sign-in is kept for the other person, so sign
+      // out here: otherwise this browser would carry on as them
+      const { error: signOutError } = await createClient().auth.signOut({ scope: 'local' })
+      if (signOutError) {
+        showToast('Account deleted, but signing out failed. Please use the Sign out button.', 'err')
+        setDeleteConfirm(false)
+        return // leaves "deleting" on, so it cannot be pressed again by mistake
+      }
       window.location.href = '/'
     } catch (e: unknown) {
       showToast(e instanceof Error ? e.message : 'Failed to delete account', 'err')
@@ -527,6 +540,7 @@ export default function ProfileClient({ member: initial }: { member: Member }) {
             </p>
             <button
               onClick={() => setDeleteConfirm(true)}
+              disabled={deleting}
               style={{
                 padding: '9px 18px', borderRadius: 8, background: 'transparent',
                 border: '1px solid rgba(224,82,82,0.4)', color: '#e05252', fontSize: 'var(--text-sm)',
@@ -540,7 +554,8 @@ export default function ProfileClient({ member: initial }: { member: Member }) {
           <div style={{ background: 'var(--card)', border: '1px solid rgba(224,82,82,0.3)', borderRadius: 12, padding: '20px' }}>
             <p style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: '#e05252', marginBottom: 8 }}>Are you sure?</p>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--muted)', lineHeight: 1.6, marginBottom: 20 }}>
-              Your account, emergency contact, and any medical information will be permanently deleted. You will be signed out immediately and cannot undo this.
+              This permanently deletes the account for <strong style={{ color: 'var(--white)' }}>{member.first_name} {member.last_name}</strong>, with their emergency contact and any medical information. You will be signed out immediately and cannot undo this.
+              {others.length > 0 && ` ${others.join(' and ')} ${others.length === 1 ? 'is' : 'are'} also registered with this email address and will not be deleted.`}
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
               <button

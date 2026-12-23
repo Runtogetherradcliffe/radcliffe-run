@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { leaderByEmail } from '@/lib/memberLookup'
 import C25KRoster from './C25KRoster'
 
 export const metadata = { title: 'C25K Roster - radcliffe.run' }
@@ -12,13 +13,9 @@ export default async function C25KRosterPage() {
   if (!user) redirect('/leader/login')
 
   // Verify leader
-  const { data: leader } = await supabaseAdmin()
-    .from('members')
-    .select('first_name, last_name, is_run_leader')
-    .eq('email', user.email!)
-    .single()
+  const leader = await leaderByEmail<{ first_name: string; last_name: string }>(user.email!, 'first_name, last_name, is_run_leader')
 
-  if (!leader?.is_run_leader) redirect('/leader/login?error=not_a_leader')
+  if (!leader) redirect('/leader/login?error=not_a_leader')
 
   // Fetch C25K members with full emergency + medical data
   const { data: members } = await supabaseAdmin()

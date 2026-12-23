@@ -1,5 +1,5 @@
-import { redirect, notFound } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { notFound } from 'next/navigation'
+import { requireAdminPage } from '@/lib/admin'
 import { supabaseAdmin } from '@/lib/supabase'
 import AdminShell from '@/components/AdminShell'
 import PostEditor from '../PostEditor'
@@ -17,9 +17,7 @@ function fmtDate(iso: string | null) {
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   const { data: post } = await supabaseAdmin()
     .from('posts')

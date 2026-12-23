@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import { supabaseAdmin } from '@/lib/supabase'
 import RecognitionClient from './RecognitionClient'
 import AdminShell from '@/components/AdminShell'
@@ -7,9 +6,7 @@ import AdminShell from '@/components/AdminShell'
 export const metadata = { title: 'Recognition - radcliffe.run Admin' }
 
 export default async function RecognitionPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   const { data: awards, error } = await supabaseAdmin()
     .from('awards')

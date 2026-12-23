@@ -1,6 +1,5 @@
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import { supabaseAdmin } from '@/lib/supabase'
 import AdminShell from '@/components/AdminShell'
 
@@ -30,9 +29,7 @@ function fmtDatetime(iso: string | null) {
 }
 
 export default async function AdminEmailsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   const { data: emails } = await supabaseAdmin()
     .from('scheduled_emails')

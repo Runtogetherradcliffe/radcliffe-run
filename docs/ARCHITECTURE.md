@@ -42,7 +42,7 @@ components/           Shared components (AdminShell, Nav, ThemeProvider, ThemeMa
 lib/                  Core logic: brevo.ts, buildEmail.ts, sendScheduledEmail.ts,
                       unsubscribe.ts, routes.ts, groups.ts, supabase.ts, database.types.ts
 utils/supabase/       client.ts (browser) and server.ts (user-JWT server client)
-middleware.ts         Protects /admin/*
+middleware.ts         Protects /admin/* (each admin page also calls requireAdminPage())
 public/gpx/           GPX files, one per route slug
 public/route-maps/    Dark route card webps (existence check only); light/ is what is shown
 scripts/              generate_route_maps.py (dark + light webp generation)
@@ -117,7 +117,9 @@ Active policies (production, hardened Jul 2026):
   member set their own `is_run_leader=true` straight to PostgREST (-> leader -> all
   emergency PII), and the old `WITH CHECK (true)` anon INSERT let anyone with the public
   anon key plant a leader row or a duplicate-email row that locks a leader out of the
-  register (unique key `(email,first_name,last_name)`, lookups use `.maybeSingle()`).
+  register (unique key `(email,first_name,last_name)`; lookups then used `.maybeSingle()`).
+  Since Dec 2026 every lookup by email copes with several rows on one address:
+  `lib/memberLookup.ts` fetches them all and `lib/memberPick.ts` chooses.
   Registration is service-role via `/api/join`, profile edits via `/api/profile`,
   leader-setting via `/api/admin/members/[id]` (Jul 2026,
   `supabase-migration-members-write-lockdown.sql`).
@@ -364,8 +366,8 @@ if (code)              await supabase.auth.exchangeCodeForSession(code)
 
 Admin login (`/admin/login`) uses a numeric OTP code; the Supabase email template must
 contain `{{ .Token }}` (not `{{ .ConfirmationURL }}`), and `signInWithOtp` must NOT
-pass `emailRedirectTo`. `middleware.ts` gates `/admin/*`; admin identity comes from the
-`ADMIN_EMAILS` env var.
+pass `emailRedirectTo`. `middleware.ts` gates `/admin/*`, and every admin page also calls
+`requireAdminPage()` (`lib/admin.ts`); admin identity comes from the `ADMIN_EMAILS` env var.
 
 Auth emails ("Your access code", magic links) are delivered by Supabase Auth through
 Resend SMTP configured in the Supabase dashboard (Authentication -> Emails -> SMTP).
@@ -492,6 +494,9 @@ native app does. The dark file is only used to check that a map exists.
   today on, then by date+title; a match has its `date` updated too, so a date
   corrected in the sheet moves the run rather than leaving it behind (10 Nov 2026).
   Runs that leave the sheet are never deleted by the sync.
+- Registration is gated on the server by `checkC25kRegistration()`
+  (`lib/c25kRegistration.ts`: enabled, open, not full), called by both `/api/join` and
+  `/api/c25k/join`; a refusal is a 409 with a message to show (Dec 2026).
 - `POST /api/admin/c25k/sessions` (admin only, `requireAdmin()`) creates or updates the
   C25K cohort's session rows from the start date on the Settings form, which it also
   saves as `site_settings.c25k_start_date` (no separate Save needed)

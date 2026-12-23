@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { leaderByEmail } from '@/lib/memberLookup'
 import LeaderLookup from './LeaderLookup'
 
 export const metadata = { title: 'Emergency Contacts - radcliffe.run' }
@@ -12,13 +13,9 @@ export default async function LeaderPage() {
   if (!user) redirect('/leader/login')
 
   // Verify this user is a run leader
-  const { data: leader } = await supabaseAdmin()
-    .from('members')
-    .select('first_name, last_name, uka_number, is_run_leader')
-    .eq('email', user.email!)
-    .single()
+  const leader = await leaderByEmail<{ first_name: string; last_name: string; uka_number: string | null }>(user.email!, 'first_name, last_name, uka_number, is_run_leader')
 
-  if (!leader?.is_run_leader) redirect('/leader/login?error=not_a_leader')
+  if (!leader) redirect('/leader/login?error=not_a_leader')
 
   // Fetch members + settings in parallel
   const [{ data: members }, { data: settings }] = await Promise.all([

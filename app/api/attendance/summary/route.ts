@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/apiAuth'
-import { supabaseAdmin } from '@/lib/supabase'
+import { memberByEmail } from '@/lib/memberLookup'
 import { lifetimeCounts } from '@/lib/recognition'
 
 /**
@@ -17,12 +17,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const db = supabaseAdmin()
-  const { data: member } = await db
-    .from('members')
-    .select('id, awards_public, status')
-    .eq('email', user.email)
-    .maybeSingle()
+  const member = await memberByEmail<{ awards_public: boolean | null }>(user.email, 'id, awards_public, status')
   if (!member || member.status !== 'active') {
     return NextResponse.json({ error: 'No member record' }, { status: 404 })
   }
