@@ -54,6 +54,8 @@ const ADMIN_EMAIL = process.env.ACCESS_ADMIN_EMAIL ?? 'paul.j.cox@gmail.com'
 const VICTIM_EMAIL = 'access-test-victim@radcliffe.run'
 const ANON_INSERT_EMAIL = 'access-test-anon-insert@radcliffe.run'
 const JWT_INSERT_EMAIL = 'access-test-jwt-insert@radcliffe.run'
+const SHARED_EMAIL = 'access-test-shared@radcliffe.run'
+const SHARED_SURNAME = 'SharedAddress'
 const PROBE_SLUG = 'access-audit--probe'
 const PROBE_ENDPOINT = 'https://example.com/access-audit-probe'
 const PROBE_SNIPPET = 'ACCESS-AUDIT probe snippet'
@@ -296,6 +298,7 @@ suite('access matrix', () => {
     await svc.from('members').delete().eq('email', ANON_INSERT_EMAIL)
     await svc.from('members').delete().eq('email', JWT_INSERT_EMAIL)
     await svc.from('members').delete().eq('email', VICTIM_EMAIL)
+    await svc.from('members').delete().eq('last_name', SHARED_SURNAME)
   }, 60_000)
 
   // ────────────────────────────────────────────────────────────────────────
@@ -376,13 +379,14 @@ suite('access matrix', () => {
     it('member cannot write their own row via PostgREST (self-edits go through /api/profile, service role)', async () => {
       // members writes are service-role only; the member JWT has SELECT but no
       // UPDATE grant, so even a self-edit of a harmless column (theme) is denied.
+      const theme = async () => (await svc.from('members').select('theme').eq('id', memberRowId).single()).data?.theme
+      const before = await theme()
       const { error } = await restClients.member!
         .from('members')
-        .update({ theme: 'dark' })
+        .update({ theme: before === 'dark' ? 'light' : 'dark' })
         .eq('email', MEMBER_EMAIL)
       expect(error).not.toBeNull()
-      const { data } = await svc.from('members').select('theme').eq('id', memberRowId).single()
-      expect(data?.theme).not.toBe('dark')
+      expect(await theme()).toBe(before)
     })
 
     it("member cannot read another member's row", async () => {
@@ -734,5 +738,102 @@ suite('access matrix', () => {
       const snippets = await api('admin', 'GET', '/api/admin/snippets')
       expect(snippets.status).not.toBe(401)
     })
+  })
+
+  // members.email is not unique: families share an address (Dec 2026)
+  describe('a second registration on an address', () => {
+    const extra = (email: string, first: string) => ({
+      email, first_name: first, last_name: SHARED_SURNAME, mobile: '07000000000',
+      emergency_name: 'Access Test EC', emergency_phone: '07000000001', emergency_relationship: 'test',
+      consent_data: true, health_declaration: true, consent_medical: true, photo_consent: false,
+      email_opt_out: true, status: 'active', is_run_leader: false,
+    })
+
+    it('does not lock a leader out, and gives an ordinary member nothing', async () => {
+      const { error } = await svc.from('members').insert([extra(LEADER_EMAIL, 'Second'), extra(MEMBER_EMAIL, 'Second')])
+      expect(error).toBeNull()
+      const bearer = await fetch(`${SITE_URL}/api/leader/contacts`, {
+        headers: { authorization: `Bearer ${sessions.leader!.access_token}` },
+      })
+      expect(bearer.status).toBe(200)
+      expect((await api('leader', 'GET', `/api/leader/member/${memberRowId}`)).status).toBe(200)
+      expect((await api('leader', 'GET', '/leader')).status).toBe(200)
+      expect((await (await api('leader', 'GET', '/api/me')).json()).isLeader).toBe(true)
+      expect((await api('member', 'GET', '/api/leader/contacts')).status).toBe(403)
+      expect((await api('member', 'GET', '/api/home')).status).toBe(200)
+      expect((await api('member', 'GET', '/profile')).status).toBe(200)
+    })
+
+    it('a profile edit changes only one of them', async () => {
+      expect((await api('member', 'PATCH', '/api/profile', { json: { mobile: '07000000009' } })).status).toBe(200)
+      const { data } = await svc.from('members').select('id, mobile').eq('email', MEMBER_EMAIL)
+      expect(data?.filter(r => r.mobile === '07000000009').map(r => r.id)).toEqual([memberRowId])
+    })
+
+    it('deleting an account removes that person (every copy) and nobody else', async () => {
+      await svc.from('members').delete().eq('email', SHARED_EMAIL)
+      for (const first of ['One', 'One ', 'Two']) {
+        expect((await svc.from('members').insert(extra(SHARED_EMAIL, first))).error).toBeNull()
+      }
+      const session = await mintSession(SHARED_EMAIL)
+      const remove = (body?: object) => fetch(`${SITE_URL}/api/profile`, {
+        method: 'DELETE', headers: { authorization: `Bearer ${session.access_token}`, 'content-type': 'application/json' },
+        body: body && JSON.stringify(body),
+      })
+      const left = async () => (await svc.from('members').select('first_name').eq('email', SHARED_EMAIL)).data?.map(r => r.first_name)
+      // Somebody else's record cannot be named
+      expect((await remove({ id: victimRowId })).status).toBe(404)
+      expect((await remove({ id: 7 })).status).toBe(400)
+      expect((await remove({ id: '' })).status).toBe(404)
+      expect((await left())?.length).toBe(3)
+      const first = await remove() // the app sends no body
+      expect(first.status).toBe(200)
+      expect((await first.json()).remaining).toBe(1)
+      expect(await left()).toEqual(['Two'])
+      expect((await svc.auth.admin.getUserById(session.user.id)).data.user?.email).toBe(SHARED_EMAIL)
+      // The website names the person it shows, even when they are not the default
+      await svc.from('members').insert(extra(SHARED_EMAIL, 'Three'))
+      const three = await svc.from('members').select('id').eq('email', SHARED_EMAIL).eq('first_name', 'Three').single()
+      expect((await remove({ id: three.data!.id })).status).toBe(200)
+      expect(await left()).toEqual(['Two'])
+      expect((await remove()).status).toBe(200)
+      expect(await left()).toEqual([])
+      expect((await svc.auth.admin.getUserById(session.user.id)).data.user).toBeNull()
+    })
+  })
+
+  describe('closing Couch to 5K registration closes it on the server', () => {
+    it('refuses both sign-up routes, and adds nobody', async () => {
+      const before = await svc.from('site_settings').select('c25k_registration_open').eq('id', settingsRowId).single()
+      expect(before.error).toBeNull()
+      try {
+        await svc.from('site_settings').update({ c25k_registration_open: false }).eq('id', settingsRowId)
+        const join = await api('anon', 'POST', '/api/join', { json: {
+          firstName: 'Closed', lastName: SHARED_SURNAME, email: SHARED_EMAIL,
+          emergencyName: 'x', emergencyPhone: '07000000001', emergencyRelationship: 'x',
+          consentData: true, healthDeclaration: true, cohort: 'c25k', c25kSession: 'both',
+        } })
+        expect(join.status).toBe(409)
+        expect((await api('member', 'POST', '/api/c25k/join', { json: { session: 'both' } })).status).toBe(409)
+      } finally {
+        await svc.from('site_settings').update(before.data!).eq('id', settingsRowId)
+      }
+      const { data } = await svc.from('members').select('id').eq('email', SHARED_EMAIL)
+      expect(data).toEqual([])
+      const { data: rows } = await svc.from('members').select('cohort').eq('email', MEMBER_EMAIL)
+      expect(rows?.some(r => r.cohort === 'c25k')).toBe(false)
+    })
+  })
+
+  // Each page checks for itself: this block also passes with middleware.ts removed
+  describe('admin pages turn a plain member away', () => {
+    const pages = ['', '/members', '/runs', '/routes', '/recognition', '/notify', '/posts', '/posts/new', '/emails', '/emails/new', '/snippets']
+    it('every one redirects the member, and lets the admin in', async () => {
+      const results = await Promise.all(pages.flatMap(p => (['member', 'admin'] as const).map(async who => {
+        const res = await api(who, 'GET', `/admin${p}`)
+        return `${who} /admin${p} ${res.status} ${res.headers.get('location')?.replace(/^https?:\/\/[^/]+/, '') ?? ''}`.trim()
+      })))
+      expect(results).toEqual(pages.flatMap(p => [`member /admin${p} 307 /admin/login`, `admin /admin${p} 200`]))
+    }, 60_000)
   })
 })

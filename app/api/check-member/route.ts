@@ -35,9 +35,9 @@ export async function POST(req: NextRequest) {
       .from('members')
       .select('email')
       .eq('email', normalised)
-      .single()
+      .limit(1) // a shared address has several rows
 
-    if (data) return NextResponse.json({ found: true })
+    if (data?.length) return NextResponse.json({ found: true })
 
     // Also allow Supabase auth users (admins) to sign in
     const { data: { users } } = await supabaseAdmin().auth.admin.listUsers({ perPage: 1000 })

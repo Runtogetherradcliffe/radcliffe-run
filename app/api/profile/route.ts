@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/apiAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { memberByEmail, membersByEmail } from '@/lib/memberLookup'
+import { pickMember, sameName } from '@/lib/memberPick'
 
 const ALLOWED_FIELDS = [
   'first_name', 'last_name', 'mobile',
@@ -29,10 +31,14 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 })
   }
 
+  // Only the record this address acts as, never everyone sharing the address
+  const member = await memberByEmail(user.email, 'id')
+  if (!member) return NextResponse.json({ error: 'No member record' }, { status: 404 })
+
   const { data, error } = await supabaseAdmin()
     .from('members')
     .update(update)
-    .eq('email', user.email)
+    .eq('id', member.id)
     .select()
     .single()
 
@@ -48,12 +54,19 @@ export async function DELETE(req: NextRequest) {
 
   const admin = supabaseAdmin()
 
-  // Look up the member's id before deletion (needed for push cleanup)
-  const { data: member } = await admin
-    .from('members')
-    .select('id')
-    .eq('email', user.email)
-    .maybeSingle()
+  // Which records go. An address can be shared by a family, so delete the
+  // person this account shows (every copy of them, in case they registered
+  // twice) and leave anyone else on the address alone.
+  const rows = await membersByEmail<{ first_name: string; last_name: string }>(user.email, 'first_name, last_name')
+  // The website names the record it is showing; the app sends nothing
+  const body = await req.json().catch(() => null)
+  if (body?.id !== undefined && typeof body.id !== 'string') {
+    return NextResponse.json({ error: 'Invalid id' }, { status: 400 })
+  }
+  const wanted: string | null = body?.id ?? null
+  const self = wanted !== null ? rows.find(r => r.id === wanted) : pickMember(rows)
+  if (wanted !== null && !self) return NextResponse.json({ error: 'No member record' }, { status: 404 })
+  const ids = self ? rows.filter(r => sameName(r, self)).map(r => r.id) : []
 
   // Remove push subscriptions and native push tokens FIRST, while the member row
   // still exists to match on. Order is load-bearing: push_subscriptions.member_id
@@ -66,10 +79,10 @@ export async function DELETE(req: NextRequest) {
   // the priority and a stray subscription is swept by the cron / re-created on
   // next visit. (Changing the FK to CASCADE was rejected: an unlinked, anonymous
   // subscription - a logged-out browser - is a legitimate row this must not touch.)
-  if (member?.id) {
-    const { error: subErr } = await admin.from('push_subscriptions').delete().eq('member_id', member.id)
+  if (ids.length) {
+    const { error: subErr } = await admin.from('push_subscriptions').delete().in('member_id', ids)
     if (subErr) console.error('Delete push_subscriptions error:', subErr)
-    const { error: tokErr } = await admin.from('push_tokens').delete().eq('member_id', member.id)
+    const { error: tokErr } = await admin.from('push_tokens').delete().in('member_id', ids)
     if (tokErr) console.error('Delete push_tokens error:', tokErr)
   }
 
@@ -77,12 +90,16 @@ export async function DELETE(req: NextRequest) {
   const { error: memberError } = await admin
     .from('members')
     .delete()
-    .eq('email', user.email)
+    .in('id', ids)
 
   if (memberError) {
     console.error('Delete member error:', memberError)
     return NextResponse.json({ error: 'Failed to delete account' }, { status: 500 })
   }
+
+  // Someone else still uses this address to sign in: keep the sign-in for them
+  const remaining = rows.length - ids.length
+  if (remaining > 0) return NextResponse.json({ success: true, remaining })
 
   // Delete the Supabase auth user entirely
   const { error: authError } = await admin.auth.admin.deleteUser(user.id)
@@ -91,5 +108,5 @@ export async function DELETE(req: NextRequest) {
     console.error('Delete auth user error:', authError)
   }
 
-  return NextResponse.json({ success: true })
+  return NextResponse.json({ success: true, remaining: 0 })
 }

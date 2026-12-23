@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import { supabaseAdmin } from '@/lib/supabase'
 import SettingsClient from './SettingsClient'
 import AdminShell from '@/components/AdminShell'
@@ -18,9 +18,8 @@ function StatCard({ value, label, sub }: { value: string | number; label: string
 }
 
 export default async function AdminPage() {
+  const user = await requireAdminPage()
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
 
   // Fetch stats + settings
   const [{ count: memberCount }, { count: runCount }, { count: roundupCount }, { data: recentMembers }, { data: settings }] = await Promise.all([

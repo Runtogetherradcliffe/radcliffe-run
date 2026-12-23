@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/apiAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { memberByEmail } from '@/lib/memberLookup'
 
 /**
  * GET/POST /api/attendance/pending
@@ -23,11 +24,7 @@ export async function GET(req: NextRequest) {
   }
 
   const db = supabaseAdmin()
-  const { data: member } = await db
-    .from('members')
-    .select('id, status')
-    .eq('email', user.email)
-    .maybeSingle()
+  const member = await memberByEmail(user.email, 'id, status')
   if (!member || member.status !== 'active') {
     return NextResponse.json({ error: 'No member record' }, { status: 404 })
   }
@@ -52,11 +49,7 @@ export async function POST(req: NextRequest) {
   }
 
   const db = supabaseAdmin()
-  const { data: member } = await db
-    .from('members')
-    .select('id, status')
-    .eq('email', user.email)
-    .maybeSingle()
+  const member = await memberByEmail(user.email, 'id, status')
   if (!member || member.status !== 'active') {
     return NextResponse.json({ error: 'No member record' }, { status: 404 })
   }

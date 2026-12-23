@@ -61,6 +61,18 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
   cover `/api/admin/*` API paths, so a route that only checks "is there a session" is
   callable by any signed-in member. Eight routes shipped this way and were fixed (Jul
   2026); do not reintroduce the pattern in a new admin route.
+- **Every `/admin` PAGE calls `requireAdminPage()` itself** (`lib/admin.ts`, Dec 2026).
+  `middleware.ts` still gates `/admin`, but the pages read with the service role, so
+  they must not depend on it alone. `tests/admin-pages-require-admin.test.ts` enforces it.
+- **`members.email` is NOT unique - never look a member up by email with `.single()` or
+  `.maybeSingle()`** (Dec 2026). Families share an address (the unique key is email plus
+  names), and those calls turn two rows into an error that reads as "no such member" or
+  "not a leader". Use `lib/memberLookup.ts` (`memberByEmail`, `membersByEmail`,
+  `leaderByEmail`); the choice of row lives in `lib/memberPick.ts` (active, then leader,
+  then oldest). A failed lookup must THROW, not read as "not a leader": the app treats a
+  403 from a leader route as a revoked leader and wipes the offline emergency contacts.
+  A profile edit changes one record; account deletion removes that person (every copy of
+  the same name) and keeps the sign-in if someone else is still on the address.
 - **Admin-only tables are service-role only - never grant them an `authenticated` RLS
   policy.** Admin identity is the `ADMIN_EMAILS` env allowlist, NOT a Postgres role, so
   RLS cannot express "admins only": an `authenticated` grant exposes the table to every
@@ -226,6 +238,10 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
   eases as the account warms up. "Accepted" in our logs is not "delivered" - check Brevo's
   own transactional log for delivery status.
 
+- **C25K registration is gated on the server** (Dec 2026, `lib/c25kRegistration.ts`).
+  `/api/join` and `/api/c25k/join` both call `checkC25kRegistration()` (enabled, open, not
+  full). Hiding the form is not enough: joining the cohort hands out the WhatsApp invite.
+  Any new way into the cohort must call it too.
 - **The C25K WhatsApp invite link is a secret (Dec 2026).** It lives only in the
   server env var `C25K_WHATSAPP_URL` (`lib/c25kWhatsapp.ts`), shown in the C25K
   welcome email and, for signed-in cohort members and leaders only, on

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/utils/supabase/server'
+import { getUserFromRequest } from '@/lib/apiAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { leaderByEmail } from '@/lib/memberLookup'
 
 /**
  * GET /api/leader/member/[id]
@@ -10,22 +11,17 @@ import { supabaseAdmin } from '@/lib/supabase'
  * rather than sending all member PII to the browser upfront.
  */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   // 1. Verify authenticated session
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getUserFromRequest(req)
   if (!user?.email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   // 2. Verify the authenticated user is a run leader
-  const { data: leader } = await supabaseAdmin()
-    .from('members')
-    .select('is_run_leader')
-    .eq('email', user.email)
-    .single()
+  const leader = await leaderByEmail<{ is_run_leader: boolean }>(user.email, 'is_run_leader')
 
   if (!leader?.is_run_leader) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

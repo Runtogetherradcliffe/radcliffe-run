@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { membersByEmail } from '@/lib/memberLookup'
+import { pickMember } from '@/lib/memberPick'
+import { C25K_SESSIONS, checkC25kRegistration } from '@/lib/c25kRegistration'
 
 export async function POST(req: Request) {
   // Must be signed in
@@ -11,43 +14,28 @@ export async function POST(req: Request) {
   }
 
   const { session } = await req.json()
-  if (!['tuesday', 'thursday', 'both'].includes(session)) {
+  if (!C25K_SESSIONS.includes(session)) {
     return NextResponse.json({ error: 'Invalid session' }, { status: 400 })
   }
 
-  // Find their existing member record (must be active, must not already be c25k)
-  const { data: member } = await supabaseAdmin()
-    .from('members')
-    .select('id, cohort')
-    .eq('email', user.email)
-    .eq('status', 'active')
-    .maybeSingle()
+  // Their active record. On a shared address, someone already in the cohort counts
+  const active = (await membersByEmail<{ cohort: string | null }>(user.email, 'cohort'))
+    .filter(m => m.status === 'active')
+  const member = pickMember(active)
 
   if (!member) {
     return NextResponse.json({ error: 'No active registration found for this email' }, { status: 404 })
   }
 
-  if (member.cohort === 'c25k') {
+  if (active.some(m => m.cohort === 'c25k')) {
     return NextResponse.json({ ok: true, alreadyJoined: true })
   }
 
-  // Check capacity before adding them
-  const db = supabaseAdmin()
-  const { data: capSettings } = await db.from('site_settings').select('c25k_max_registrations').single()
-  const cap = capSettings?.c25k_max_registrations
-  if (cap) {
-    const { count } = await db
-      .from('members')
-      .select('*', { count: 'exact', head: true })
-      .eq('cohort', 'c25k')
-      .eq('status', 'active')
-    if ((count ?? 0) >= cap) {
-      return NextResponse.json({ error: 'Sorry, this cohort is now full.' }, { status: 409 })
-    }
-  }
+  const refusal = await checkC25kRegistration()
+  if (refusal) return NextResponse.json({ error: refusal }, { status: 409 })
 
   // Update their cohort and session preference
-  const { error } = await db
+  const { error } = await supabaseAdmin()
     .from('members')
     .update({ cohort: 'c25k', c25k_session: session })
     .eq('id', member.id)

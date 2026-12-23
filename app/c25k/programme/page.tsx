@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { membersByEmail } from '@/lib/memberLookup'
+import { pickLeader, pickMember } from '@/lib/memberPick'
 import Nav from '@/components/layout/Nav'
 import ProgrammeClient from './ProgrammeClient'
 import type { WeekOverrides } from '@/lib/c25kProgramme'
@@ -73,15 +75,14 @@ export default async function ProgrammePage() {
   }
 
   // Signed in - look up their member record
-  const { data: member } = await supabaseAdmin()
-    .from('members')
-    .select('first_name, c25k_session, cohort, is_run_leader')
-    .eq('email', user.email!)
-    .eq('status', 'active')
-    .maybeSingle()
+  const active = (await membersByEmail<{ first_name: string; c25k_session: string | null; cohort: string | null }>(
+    user.email!, 'first_name, c25k_session, cohort')).filter(m => m.status === 'active')
+  const leader = pickLeader(active)
+  const runner = pickMember(active.filter(m => m.cohort === 'c25k'))
+  const member = leader ?? runner
 
-  const isLeader  = member?.is_run_leader === true
-  const isC25K    = member?.cohort === 'c25k'
+  const isLeader  = !!leader
+  const isC25K    = !!runner
   const canAccess = isLeader || isC25K
 
   if (!canAccess) {

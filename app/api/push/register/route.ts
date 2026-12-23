@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/apiAuth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { memberByEmail } from '@/lib/memberLookup'
 import { pushDeviceFields } from '@/lib/pushDeviceFields'
 
 /**
@@ -42,11 +43,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getUserFromRequest(req)
     if (user?.email) {
-      const { data: member } = await supabaseAdmin()
-        .from('members')
-        .select('id')
-        .eq('email', user.email)
-        .maybeSingle()
+      const member = await memberByEmail(user.email, 'id')
       memberId = member?.id ?? null
     }
   } catch {

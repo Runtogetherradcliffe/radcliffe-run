@@ -1,14 +1,11 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { requireAdminPage } from '@/lib/admin'
 import AdminShell from '@/components/AdminShell'
 import PostEditor from '../PostEditor'
 
 export const metadata = { title: 'New post - radcliffe.run admin' }
 
 export default async function NewPostPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   const today = new Date().toISOString().slice(0, 10)
 

@@ -1,5 +1,5 @@
-import { redirect, notFound } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { notFound } from 'next/navigation'
+import { requireAdminPage } from '@/lib/admin'
 import { supabaseAdmin } from '@/lib/supabase'
 import AdminShell from '@/components/AdminShell'
 import EmailComposer from '../EmailComposer'
@@ -18,9 +18,7 @@ function fmtRunOption(date: string, runs: { distance_km: number | null }[]) {
 }
 
 export default async function EditEmailPage({ params }: { params: Promise<{ id: string }> }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/admin/login')
+  const user = await requireAdminPage()
 
   const { id } = await params
   const db = supabaseAdmin()

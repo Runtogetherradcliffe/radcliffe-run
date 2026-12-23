@@ -1,5 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { membersByEmail } from '@/lib/memberLookup'
+import { pickLeader } from '@/lib/memberPick'
 import { NextResponse } from 'next/server'
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? '')
@@ -17,15 +18,12 @@ export async function GET() {
   const adminList = ADMIN_EMAILS.length > 0 ? ADMIN_EMAILS : FALLBACK_ADMINS
   const isAdmin = adminList.includes(user.email.toLowerCase())
 
-  const { data } = await supabaseAdmin()
-    .from('members')
-    .select('is_run_leader, cohort')
-    .eq('email', user.email)
-    .single()
+  const active = (await membersByEmail<{ cohort: string | null }>(user.email, 'cohort'))
+    .filter(m => m.status === 'active')
 
   return NextResponse.json({
-    isLeader: !!data?.is_run_leader,
+    isLeader: !!pickLeader(active),
     isAdmin,
-    isC25K: data?.cohort === 'c25k',
+    isC25K: active.some(m => m.cohort === 'c25k'),
   })
 }

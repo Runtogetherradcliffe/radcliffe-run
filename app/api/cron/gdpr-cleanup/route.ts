@@ -6,6 +6,7 @@
  * Protected by CRON_SECRET.
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { deleteUnusedSignIn } from '@/lib/unusedSignIn'
 
 const CRON_SECRET = process.env.CRON_SECRET
 
@@ -59,11 +60,12 @@ export async function GET(req: NextRequest) {
     membersDeleted = ids.length
 
     // Delete auth users (best-effort - member data already gone)
-    for (const member of staleMembers) {
-      const { data: authUsers } = await db.auth.admin.listUsers()
-      const authUser = authUsers?.users?.find(u => u.email === member.email)
-      if (authUser) {
-        await db.auth.admin.deleteUser(authUser.id)
+    // but never while someone else is still registered on the same address
+    for (const email of new Set(staleMembers.map(m => m.email as string))) {
+      try {
+        await deleteUnusedSignIn(db, email)
+      } catch (err) {
+        console.error('[gdpr-cleanup] sign-in not removed:', err)
       }
     }
   }
