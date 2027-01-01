@@ -38,7 +38,7 @@ between runs.
 |---|---|
 | `ACCESS_SITE_URL` | `http://localhost:3000` |
 | `ACCESS_SUPABASE_URL` / `ACCESS_SUPABASE_ANON_KEY` / `ACCESS_SERVICE_ROLE_KEY` | from `.env.local` |
-| `ACCESS_ADMIN_EMAIL` | `paul.j.cox@gmail.com` |
+| `ACCESS_ADMIN_EMAIL` | the first address in `ADMIN_EMAILS` in `.env.local` |
 | `ACCESS_ALLOW_PRODUCTION` | unset - required (`=1`) to run against the production project, which the harness otherwise refuses (it writes probe rows) |
 
 ## Reading the results

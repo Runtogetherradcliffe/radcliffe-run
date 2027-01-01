@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
 
   // Initialise VAPID inside handler (not module level) so it never runs at build time
   webpush.setVapidDetails(
-    'mailto:paul.j.cox@gmail.com',
+    'mailto:hello@radcliffe.run',
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
     process.env.VAPID_PRIVATE_KEY!
   )

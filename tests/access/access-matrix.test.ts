@@ -50,7 +50,6 @@ const suite = describe.runIf(ENABLED)
 const PRODUCTION_REF = 'qpdymxagloeghypntpct'
 const MEMBER_EMAIL = 'access-test-member@radcliffe.run'
 const LEADER_EMAIL = 'access-test-leader@radcliffe.run'
-const ADMIN_EMAIL = process.env.ACCESS_ADMIN_EMAIL ?? 'paul.j.cox@gmail.com'
 const VICTIM_EMAIL = 'access-test-victim@radcliffe.run'
 const ANON_INSERT_EMAIL = 'access-test-anon-insert@radcliffe.run'
 const JWT_INSERT_EMAIL = 'access-test-jwt-insert@radcliffe.run'
@@ -82,6 +81,7 @@ suite('access matrix', () => {
   const ANON_KEY = process.env.ACCESS_SUPABASE_ANON_KEY ?? envFile.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
   const SERVICE_KEY = process.env.ACCESS_SERVICE_ROLE_KEY ?? envFile.SUPABASE_SERVICE_ROLE_KEY ?? ''
   const SITE_URL = process.env.ACCESS_SITE_URL ?? 'http://localhost:3000'
+  const ADMIN_EMAIL = process.env.ACCESS_ADMIN_EMAIL ?? (envFile.ADMIN_EMAILS ?? '').split(',')[0].trim()
 
   let svc: SupabaseClient
   const sessions: Partial<Record<Persona, Session>> = {}

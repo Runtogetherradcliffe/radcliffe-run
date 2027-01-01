@@ -367,7 +367,8 @@ if (code)              await supabase.auth.exchangeCodeForSession(code)
 Admin login (`/admin/login`) uses a numeric OTP code; the Supabase email template must
 contain `{{ .Token }}` (not `{{ .ConfirmationURL }}`), and `signInWithOtp` must NOT
 pass `emailRedirectTo`. `middleware.ts` gates `/admin/*`, and every admin page also calls
-`requireAdminPage()` (`lib/admin.ts`); admin identity comes from the `ADMIN_EMAILS` env var.
+`requireAdminPage()` (`lib/admin.ts`); admin identity comes only from the `ADMIN_EMAILS` env var, read by
+`isAdminEmail()` (`lib/adminEmails.ts`).
 
 Auth emails ("Your access code", magic links) are delivered by Supabase Auth through
 Resend SMTP configured in the Supabase dashboard (Authentication -> Emails -> SMTP).
@@ -602,7 +603,7 @@ double-send. The gdpr-cleanup cron also prunes `push_tokens` unseen > 1 year.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Dev project in `.env.local`, production in Vercel |
 | `SUPABASE_SERVICE_ROLE_KEY` | Powers `supabaseAdmin()` |
-| `ADMIN_EMAILS` | Comma-separated admin allowlist |
+| `ADMIN_EMAILS` | Comma-separated admin allowlist, the only source (`lib/adminEmails.ts`). No fallback in the code: unset means nobody is an admin, so it must be set for both Production and Preview |
 | `BREVO_API_KEY` | Content email. Replaced `RESEND_API_KEY` (June 2026) |
 | `EMAIL_FROM` / `EMAIL_FROM_NAME` | hello@radcliffe.run / Run Together Radcliffe |
 | `UNSUBSCRIBE_SECRET` | HMAC key for unsubscribe tokens |

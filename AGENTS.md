@@ -64,6 +64,9 @@ matching doc edit; treat that reminder as a blocking checklist item, not a sugge
 - **Every `/admin` PAGE calls `requireAdminPage()` itself** (`lib/admin.ts`, Dec 2026).
   `middleware.ts` still gates `/admin`, but the pages read with the service role, so
   they must not depend on it alone. `tests/admin-pages-require-admin.test.ts` enforces it.
+- **Admins come from the `ADMIN_EMAILS` env var only** (`lib/adminEmails.ts`, Jan 2027).
+  Use `isAdminEmail()`; never put a fallback list back in the code. The repo is public,
+  and an unset variable must mean no admins. Set it in Vercel for Production AND Preview.
 - **`members.email` is NOT unique - never look a member up by email with `.single()` or
   `.maybeSingle()`** (Dec 2026). Families share an address (the unique key is email plus
   names), and those calls turn two rows into an error that reads as "no such member" or
