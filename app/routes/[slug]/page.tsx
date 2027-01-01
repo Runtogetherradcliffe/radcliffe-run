@@ -19,6 +19,7 @@ const CATEGORY_LABEL: Record<Category, string> = {
   'trail-5k': 'Trail 5k',
   'trail-8k': 'Trail 8k',
   'social-long-run': 'Social long run',
+  'c25k': 'Couch to 5K',
 }
 
 function truncate(text: string, max = 155): string {
