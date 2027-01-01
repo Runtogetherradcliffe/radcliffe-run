@@ -5,13 +5,14 @@ import { ROUTES, type Category } from '@/lib/routes'
 type Override = { slug: string; name?: string; description?: string; updated_at: string }
 type FileStatus = { ok: boolean; msg: string }
 
-const CATEGORY_ORDER: Category[] = ['road-5k', 'road-8k', 'trail-5k', 'trail-8k', 'social-long-run']
+const CATEGORY_ORDER: Category[] = ['road-5k', 'road-8k', 'trail-5k', 'trail-8k', 'social-long-run', 'c25k']
 const CATEGORY_LABELS: Record<Category, string> = {
   'road-5k': 'Road 5k',
   'road-8k': 'Road 8k',
   'trail-5k': 'Trail 5k',
   'trail-8k': 'Trail 8k',
   'social-long-run': 'Social Long Runs',
+  'c25k': 'Couch to 5K',
 }
 
 const TERRAIN_COLOURS: Record<string, { bg: string; color: string; border: string }> = {

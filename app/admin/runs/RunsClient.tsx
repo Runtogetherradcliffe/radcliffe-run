@@ -361,6 +361,11 @@ export default function RunsClient({ runs: initial }: { runs: Run[] }) {
                       <option key={r.slug} value={r.slug}>{r.name} ({r.distance_km} km)</option>
                     ))}
                   </optgroup>
+                  <optgroup label="Couch to 5K">
+                    {ROUTES.filter(r => r.category === 'c25k').map(r => (
+                      <option key={r.slug} value={r.slug}>{r.name} ({r.distance_km} km)</option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
             </div>

@@ -47,11 +47,14 @@ export async function loadEmailRuns(
 
   return (runRows ?? []).map(r => {
     const route = r.route_slug ? ROUTES.find(ro => ro.slug === r.route_slug) : null
+    // A C25K session's own description is that night's run ("8 x (60s jog..."),
+    // which matters more to the cohort than the route's.
+    const sessionRun = r.run_type === 'c25k' ? r.description : null
     return {
       date:            r.date,
       title:           r.title,
       distance_km:     r.distance_km,
-      description:     (r.route_slug && overrides[r.route_slug]?.description) ? overrides[r.route_slug].description! : (route?.description ?? r.description ?? null),
+      description:     sessionRun ?? ((r.route_slug && overrides[r.route_slug]?.description) ? overrides[r.route_slug].description! : (route?.description ?? r.description ?? null)),
       route_slug:      r.route_slug,
       meeting_point:   r.meeting_point,
       meeting_map_url: r.meeting_map_url ?? null,

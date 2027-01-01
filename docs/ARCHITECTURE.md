@@ -509,6 +509,11 @@ native app does. The dark file is only used to check that a map exists.
   deletes. `?dryRun=1` returns the rows without writing. Triggered by the "Create or
   update C25K sessions" button in admin Settings. The sheet sync never creates C25K
   rows (Nov 2026).
+- **C25K routes** (Jan 2027): catalogue entries with category `c25k` (the Routes page's
+  "Couch to 5K" filter). The sheet never sets them: put the slug in `route_slug` on the
+  session's row (admin Runs, or SQL). Rebuilding the sessions leaves `route_slug` alone.
+  The app's session page then shows the map, GPX and tracking. The cohort email keeps the
+  session's own description (that night's run), not the route's (`lib/emailRuns.ts`).
 - **"No run" weeks** (`lib/noRun.ts`). A Thursday row named "No run" is stored
   cancelled on every sync (and un-cancelled if it later gets a real route). The home
   page keeps cancelled runs hidden except these, which show as a single "No run this

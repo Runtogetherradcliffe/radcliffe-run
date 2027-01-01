@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { describe, expect, it, vi } from 'vitest'
 import { buildEmailHtml, buildEmailText, type RunInfo } from '@/lib/buildEmail'
-import { isC25kEmail } from '@/lib/emailRuns'
+import { isC25kEmail, loadEmailRuns } from '@/lib/emailRuns'
+
+vi.mock('@/lib/routeDescriptions', () => ({ getRouteOverrides: async () => ({}) }))
 
 const base = {
   subject: 'Week 3', showOpening: false, openingText: '', showRouteBlock: true,
@@ -39,5 +42,18 @@ describe('C25K sessions in the weekly email', () => {
     const html = buildEmailHtml({ ...base, runs: [club] })
     expect(html).toContain('View route details')
     expect(html).toContain('7pm')
+  })
+
+  it('keeps the session\'s own run when it also has a route', async () => {
+    const row = { ...session({ route_slug: 'c25k--whitefield-route-1', description: '8 x (60s jog + 90s walk)' }) }
+    const load = async (over: object, filter: string) => {
+      const q: Record<string, unknown> = {}
+      for (const k of ['from', 'select', 'eq', 'not', 'gte', 'lte']) q[k] = () => q
+      q.order = async () => ({ data: [{ ...row, ...over }] })
+      return (await loadEmailRuns(q as unknown as SupabaseClient, '2027-01-07', filter))[0].description
+    }
+    expect(await load({}, 'c25k')).toBe('8 x (60s jog + 90s walk)')
+    // Club runs still get the route's description
+    expect(await load({ run_type: 'regular' }, 'all')).toContain('Thatch Leach Lane')
   })
 })

@@ -88,6 +88,7 @@ const FILTER_STYLE: Record<Filter, { bg: string; text: string; border: string; a
   'trail-5k':        { bg: '#0d1a0d', text: '#7cb87c', border: '#1a3a1a', activeBg: '#7cb87c', activeText: '#0a0a0a' },
   'trail-8k':        { bg: '#0d1a0d', text: '#7cb87c', border: '#1a3a1a', activeBg: '#7cb87c', activeText: '#0a0a0a' },
   'social-long-run': { bg: '#1a1208', text: '#d4a84b', border: '#3a2a0a', activeBg: '#d4a84b', activeText: '#0a0a0a' },
+  'c25k':            { bg: 'var(--purple-bg)', text: 'var(--purple)', border: 'var(--border-2)', activeBg: 'var(--purple)', activeText: 'var(--bg)' },
 }
 
 const FILTERS: { key: Filter; label: string }[] = [
@@ -97,6 +98,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'trail-5k',        label: 'Trail 5k' },
   { key: 'trail-8k',        label: 'Trail 8k' },
   { key: 'social-long-run', label: 'Social Long Runs' },
+  { key: 'c25k',            label: 'Couch to 5K' },
 ]
 
 
