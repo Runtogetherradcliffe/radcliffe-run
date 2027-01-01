@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { CORS_HEADERS, isAppApi } from '@/lib/appCors'
+import { isAdminEmail } from '@/lib/adminEmails'
 
 const PREVIEW_COOKIE = 'rtr-preview'
 
@@ -64,9 +65,7 @@ export async function middleware(request: NextRequest) {
   const isAdminRoute = pathname.startsWith('/admin')
   const isLoginPage  = pathname === '/admin/login'
 
-  const envEmails = (process.env.ADMIN_EMAILS ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
-  const adminEmails = envEmails.length > 0 ? envEmails : ['paul.j.cox@gmail.com', 'pjcox@fastmail.fm', 'runtogetherradcliffe@gmail.com']
-  const isAdmin = !!user && adminEmails.includes((user.email ?? '').toLowerCase())
+  const isAdmin = isAdminEmail(user?.email)
 
   if (isAdminRoute && !isLoginPage && !isAdmin) {
     const url = request.nextUrl.clone()
