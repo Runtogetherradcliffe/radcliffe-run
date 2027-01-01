@@ -397,7 +397,7 @@ This is invisible to this codebase. Consequences:
    least one send succeeded (total failure leaves it 'scheduled' so the next cron run
    retries; partial success marks sent so delivered members are not re-emailed).
 4. `lib/brevo.ts` is the single shared sender for ALL content email (newsletter,
-   welcome email in `app/api/join/route.ts`, contact form in
+   welcome email in `lib/welcomeEmail.ts`, contact form in
    `app/api/contact/route.ts`). It never throws; it returns
    `{ ok, status, messageId, error }`.
 
@@ -609,7 +609,7 @@ double-send. The gdpr-cleanup cron also prunes `push_tokens` unseen > 1 year.
 | `UNSUBSCRIBE_SECRET` | HMAC key for unsubscribe tokens |
 | `NEXT_PUBLIC_SITE_URL` | localhost:3000 locally, https://radcliffe.run in production |
 | `CRON_SECRET` | Vercel cron auth (production only) |
-| `C25K_WHATSAPP_URL` | The current C25K cohort's WhatsApp invite link (Dec 2026). Server-only, read by `lib/c25kWhatsapp.ts` for the C25K welcome email (`/api/join`); unset or not a `https://chat.whatsapp.com/` link = the email omits it. NEVER put the link in code (public repo) or `site_settings` (anon-readable): anyone holding it can join and see members' phone numbers. Change it in Vercel (Production + Preview) for each new cohort, then redeploy: Vercel only picks up env changes on a new deployment. Also shown on `/c25k/programme`, rendered server-side only for signed-in cohort members and leaders (the page's existing access check), which is where existing members land after joining via `/c25k/join` (that route sends no email) |
+| `C25K_WHATSAPP_URL` | The current C25K cohort's WhatsApp invite link (Dec 2026). Server-only, read by `lib/c25kWhatsapp.ts` for the C25K welcome email (`lib/welcomeEmail.ts`, sent by `/api/join` and `/api/c25k/join`); unset or not a `https://chat.whatsapp.com/` link = the email omits it. NEVER put the link in code (public repo) or `site_settings` (anon-readable): anyone holding it can join and see members' phone numbers. Change it in Vercel (Production + Preview) for each new cohort, then redeploy: Vercel only picks up env changes on a new deployment. Also shown on `/c25k/programme`, rendered server-side only for signed-in cohort members and leaders (the page's existing access check), which is where existing members land after joining via `/c25k/join`. Since Jan 2027 that route emails them the same C25K welcome, worded for an existing member, once and only if they have not opted out of emails |
 
 Supabase keys are the legacy JWT format (`eyJ...`), from the Legacy tab in Supabase
 API settings - not the newer `sb_publishable_`/`sb_secret_` format.
